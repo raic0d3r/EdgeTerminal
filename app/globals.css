@@ -3366,3 +3366,47 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
   .ofp-hist-caption { margin-left: 0 !important; margin-right: 0 !important; }
   .ofp-hist-caption { margin-left: 46px !important; }
 }
+
+
+/* Order-flow footprint readability + true OHLC candle body.
+   Short candles aggregate adjacent modelled price rows so labels do not
+   collide vertically. The original source rows remain available in each
+   displayed row's title tooltip. */
+.ofp-footprint-levels {
+  overflow: visible !important;
+  justify-content: stretch !important;
+  gap: 0 !important;
+  padding: 0 1px !important;
+}
+.ofp-level {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  line-height: 1 !important;
+  font-size: clamp(7px, calc(var(--ofp-candle-width, 96px) * 0.095), 10px) !important;
+  font-variant-numeric: tabular-nums;
+}
+.ofp-level span {
+  font-size: inherit !important;
+  line-height: 1 !important;
+  padding-left: 1px !important;
+  padding-right: 1px !important;
+  overflow: hidden !important;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.ofp-level span:first-child { padding-right: 2px !important; }
+.ofp-level span:last-child { padding-left: 2px !important; }
+
+/* Pro candles: neutral high-low wick + coloured open-close body. */
+.ofp-solid-wick {
+  z-index: 1 !important;
+  width: 1px !important;
+  background: #bdbdbd !important;
+  opacity: .8 !important;
+}
+.ofp-solid-body {
+  z-index: 2 !important;
+  width: 5px !important;
+  min-height: 1.5px;
+  border-radius: 0;
+}

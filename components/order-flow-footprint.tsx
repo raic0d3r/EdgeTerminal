@@ -513,10 +513,31 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
         <div className="ofp-grid">{priceLevels.map((p,i)=><div key={i} className="ofp-gridline" style={{ top: `${i/(rows-1)*100}%` }} />)}
           {bars.length ? bars.map((bar, bi) => {
             const candleTop = Math.max(0, (maxPrice - bar.high) / range * 100);
-            const candleHeight = Math.max(2, (bar.high - bar.low) / range * 100);
+            const candleHeight = Math.max(0.35, (bar.high - bar.low) / range * 100);
             const bodyTop = (maxPrice - Math.max(bar.open, bar.close)) / range * 100;
-            const bodyHeight = Math.max(1.1, Math.abs(bar.close - bar.open) / range * 100);
+            const bodyHeight = Math.max(0.35, Math.abs(bar.close - bar.open) / range * 100);
             const bullish = bar.close >= bar.open;
+            const chartHeightPx = 480 * zoom / 100;
+            const candleTopPx = (maxPrice - bar.high) / range * chartHeightPx;
+            const candleRangePx = Math.max(1, (bar.high - bar.low) / range * chartHeightPx);
+            // A narrow candle cannot physically fit 12 readable text rows.
+            // Aggregate adjacent modelled price rows until each displayed row
+            // has ~16px of vertical room. All 12 source rows are retained in
+            // the aggregation and in the row tooltip; totals and POC survive.
+            const minFootprintRowPx = 16;
+            const displayRowCount = Math.max(1, Math.min(rows, Math.floor(candleRangePx / minFootprintRowPx)));
+            const footprintHeightPx = Math.max(candleRangePx, displayRowCount * minFootprintRowPx);
+            const footprintTopPx = candleTopPx - (footprintHeightPx - candleRangePx) / 2;
+            const displayLevels = Array.from({ length: displayRowCount }, (_, groupIndex) => {
+              const from = Math.floor(groupIndex * rows / displayRowCount);
+              const to = Math.max(from + 1, Math.floor((groupIndex + 1) * rows / displayRowCount));
+              const members = bar.levels.slice(from, to);
+              const sell = members.reduce((sum, level) => sum + level.sell, 0);
+              const buy = members.reduce((sum, level) => sum + level.buy, 0);
+              const containsPoc = bar.pocRowIndex >= from && bar.pocRowIndex < to;
+              const details = members.map((level, offset) => `${from + offset + 1}: ${level.sell.toLocaleString("en-US")}/${level.buy.toLocaleString("en-US")}`).join(" · ");
+              return { sell, buy, isPoc: containsPoc, details, from, to };
+            });
             // V2: flex child, fixed width from the shared candleWidth —
             // no more absolute left % (that is what drifted from the strip).
             return <div className="ofp-bar-column" key={`${bar.time}-${bi}`}>
@@ -525,19 +546,19 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
                 <div className={`ofp-beginner-body ${bullish ? "up" : "down"}`} style={{ top: `${bodyTop}%`, height: `${bodyHeight}%` }} />
                 <div className="ofp-beginner-poc" style={{ top: `${(maxPrice - (bar.high - (bar.high - bar.low) * 0.5)) / range * 100}%` }} title="Estimated point of control">POC</div>
               </> : (
-                // REDESIGN: solid thin body spanning high–low, through the
-                // centre of the footprint. Red = bearish candle, green =
-                // bullish candle. The old faint outline is gone.
-                <div className={`ofp-solid-body ${bullish ? "up" : "down"}`} style={{ top: `${candleTop}%`, height: `${candleHeight}%` }} title={bullish ? "Bullish candle (close >= open, est.)" : "Bearish candle (close < open, est.)"} />
+                <>
+                  {/* Pro candle uses the real OHLC geometry: a thin neutral
+                      wick from high to low, plus a red/green body from open
+                      to close. The body no longer incorrectly spans high-low. */}
+                  <div className="ofp-candle-wick ofp-solid-wick" style={{ top: `${candleTop}%`, height: `${candleHeight}%` }} />
+                  <div className={`ofp-solid-body ${bullish ? "up" : "down"}`} style={{ top: `${bodyTop}%`, height: `${bodyHeight}%` }} title={bullish ? "Bullish candle (close >= open, est.)" : "Bearish candle (close < open, est.)"} />
+                </>
               )}
-              {viewMode === "pro" && <div className="ofp-footprint-levels" style={{ top: `${candleTop}%`, height: `${candleHeight}%` }}>{bar.levels.map((level, ri) => {
+              {viewMode === "pro" && <div className="ofp-footprint-levels" style={{ top: `${footprintTopPx}px`, height: `${footprintHeightPx}px` }}>{displayLevels.map((level, ri) => {
                 const sellImbalance = indicators.diagonalImbalances && level.sell >= Math.max(1, level.buy) * 1.5;
                 const buyImbalance = indicators.diagonalImbalances && level.buy >= Math.max(1, level.sell) * 1.5;
-                // REDESIGN: POC row is the candle's true max-volume row.
-                // No inline background fills — colour comes from the CSS
-                // classes below (plain text, grey POC box).
-                const isPocRow = indicators.pocBox && ri === bar.pocRowIndex;
-                return <div key={ri} className={`ofp-level ${isPocRow ? "poc-level" : ""} ${buyImbalance ? "buy-heavy" : sellImbalance ? "sell-heavy" : ""}`} title={`Estimated bid ${level.sell.toLocaleString("en-US")} · ask ${level.buy.toLocaleString("en-US")}`}>
+                const isPocRow = indicators.pocBox && level.isPoc;
+                return <div key={ri} className={`ofp-level ${isPocRow ? "poc-level" : ""} ${buyImbalance ? "buy-heavy" : sellImbalance ? "sell-heavy" : ""}`} title={`Aggregated price rows ${level.from + 1}–${level.to} · bid ${level.sell.toLocaleString("en-US")} · ask ${level.buy.toLocaleString("en-US")} · source rows: ${level.details}`}>
                   <span className={sellImbalance ? "imbalance-sell" : ""}>{level.sell.toLocaleString("en-US")}</span>
                   <span className={buyImbalance ? "imbalance-buy" : ""}>{level.buy.toLocaleString("en-US")}</span>
                 </div>;
