@@ -1,5 +1,41 @@
 "use client";
 
+/*
+ * REDESIGN — footprint look matching Raihan's target screenshot.
+ * Based on EdgeTerminal commit 551cda9, components/order-flow-footprint.tsx.
+ *
+ * What changed (visual only — no new data source):
+ *  - 10 candles visible instead of 24, 12 price rows instead of 10, so the
+ *    bid/ask numbers no longer overlap.
+ *  - Levels are plain text on pure black: no red/green background fill on
+ *    every cell. Sell-heavy numbers are red text, buy-heavy are green text,
+ *    everything else is grey-white. One grey box per candle marks the POC
+ *    row — now the true highest-volume row (max sell+buy), not the old
+ *    close-position / middle-row approximation.
+ *  - Pro mode now draws a solid thin vertical red/green body through the
+ *    centre of each candle (red = close < open, green = close >= open),
+ *    spanning high-low, instead of the old faint outline. Beginner mode is
+ *    unchanged.
+ *  - The global yellow dashed vPOC line is removed. It only marked the
+ *    current price, not a volume POC, and the target design has no such
+ *    line. Per-candle POC boxes replace it.
+ *  - Per-candle volume/delta no longer sit cramped under each candle.
+ *    They moved to a stats strip under the chart: Volume / Delta /
+ *    Max level-delta / Min level-delta / Delta %.
+ *  - New delta histogram panel under the strip: green/red bars with a
+ *    thin wick, magenta bar for the largest |delta| in view, and a magenta
+ *    dot above (bearish DIV) or below (bullish DIV) the bar when the
+ *    existing divergenceForBar() rule fires. The old tiny "Bearish DIV"
+ *    text under the candle is gone.
+ *
+ * What did NOT change:
+ *  - Data fetching, auth, absorption panel, toolbar, settings, help modal,
+ *    PDF export structure, and all data-transparency disclaimers.
+ *  - The bid/ask split is still a candle-derived estimate (buyShare from
+ *    close position inside the candle range). It is NOT exchange-reported
+ *    aggressor-side trade flow. Nothing here makes it real order flow.
+ */
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, BookOpen, ChevronDown, CircleHelp, Download, Expand, Minus, Plus, RotateCcw, Settings, Signal, X, ZoomIn, ZoomOut } from "lucide-react";
 
@@ -194,8 +230,11 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
     return () => { alive = false; window.clearInterval(timer); };
   }, [asset]);
 
-  const rows = 10;
-  const bars = useMemo(() => candles.slice(-24).map((c, index) => {
+  // REDESIGN: 12 rows and only the last 10 candles, so each bid/ask number
+  // gets a fixed-height row and columns are wide enough to read.
+  const rows = 12;
+  const VISIBLE_BARS = 10;
+  const bars = useMemo(() => candles.slice(-VISIBLE_BARS).map((c, index) => {
     const span = Math.max(c.high - c.low, 0.01);
     const base = Math.max(1, Math.round(c.volume || 0));
     const closeStrength = Math.min(0.9, Math.max(0.1, (c.close - c.low) / span));
@@ -209,7 +248,14 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
       return { sell, buy, delta: buy - sell };
     });
     const max = Math.max(...levels.flatMap(l => [l.sell, l.buy]), 1);
-    return { ...c, index, levels, max, totalBuy, totalSell, delta: totalBuy - totalSell, time: timeLabel(c.time) };
+    // POC row = the row with the most modelled volume in this candle.
+    const pocRowIndex = levels.reduce((best, level, i) => (level.sell + level.buy > levels[best].sell + levels[best].buy ? i : best), 0);
+    const levelDeltas = levels.map(l => l.delta);
+    const maxLevelDelta = Math.max(...levelDeltas);
+    const minLevelDelta = Math.min(...levelDeltas);
+    const totalVolume = totalBuy + totalSell;
+    const deltaPct = totalVolume ? (totalBuy - totalSell) / totalVolume * 100 : 0;
+    return { ...c, index, levels, max, totalBuy, totalSell, delta: totalBuy - totalSell, totalVolume, deltaPct, pocRowIndex, maxLevelDelta, minLevelDelta, time: timeLabel(c.time) };
   }), [candles]);
   const current = bars[bars.length - 1];
   const cvd = bars.reduce((sum, b) => sum + b.delta, 0);
@@ -222,9 +268,17 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
   const priceLevels = Array.from({ length: rows }, (_, i) => maxPrice - (range * i / (rows - 1)));
   const lastCandle = current;
 
+  // Largest |delta| in view — that bar (and its stats cell) is magenta,
+  // matching the target screenshot where the most extreme candle stands out.
+  const maxAbsDelta = Math.max(1, ...bars.map(b => Math.abs(b.delta)));
+  const maxLevelDeltaRange = Math.max(1, ...bars.map(b => b.maxLevelDelta - b.minLevelDelta));
+  const isExtremeDelta = (bar: (typeof bars)[number]) => Math.abs(bar.delta) >= maxAbsDelta;
+
   // Mark divergence only when price makes a fresh local extreme while estimated
   // delta fails to confirm it. This replaces the old volume-threshold rule,
   // which incorrectly printed DIV on many unrelated candles.
+  // REDESIGN: the rule is unchanged — only the rendering changed. It is now
+  // a magenta dot on the delta histogram instead of tiny text under the candle.
   const divergenceForBar = (index: number): "Bullish DIV" | "Bearish DIV" | null => {
     const bar = bars[index];
     if (!bar || index < 3) return null;
@@ -260,7 +314,9 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
         // Rows are a candle-derived volume-at-price estimate, not exchange trade data.
         const level = bar.levels[rows - 1 - rowIndex];
         const imbalance = level && (level.buy >= Math.max(1, level.sell) * 3 || level.sell >= Math.max(1, level.buy) * 3);
-        const pocRow = rowIndex === Math.round((rows - 1) * 0.5);
+        // PDF rows are flipped vs the on-screen levels array, so the POC row
+        // is the mirrored index of the candle's true max-volume row.
+        const pocRow = rowIndex === (rows - 1 - bar.pocRowIndex);
         const tone = imbalance ? (level.buy > level.sell ? "buy" : "sell") : (pocRow ? "poc" : "");
         return `<td class="${tone}">${level ? `${level.sell.toLocaleString("en-US")} × ${level.buy.toLocaleString("en-US")}` : "—"}</td>`;
       }).join("");
@@ -310,11 +366,11 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
       <section className="ofp-help-modal" role="dialog" aria-modal="true" aria-labelledby="ofp-help-title">
         <header className="ofp-help-header"><div className="ofp-help-icon"><BookOpen size={22}/></div><div><h2 id="ofp-help-title">Beginner&apos;s Order Flow Cheat Sheet</h2><p>How to read footprints and interpret the current market auction</p></div><button type="button" aria-label="Close cheat sheet" onClick={() => setShowHelp(false)}><X size={22}/></button></header>
         <div className="ofp-help-content">
-          <section className="ofp-help-routine"><h3>✧ THE 3-STEP BEGINNER ORDER FLOW ROUTINE</h3><div className="ofp-help-steps"><article><h4>1. Check CVD Gauge</h4><p>Compare estimated buying and selling activity across the visible candles. Positive delta suggests more estimated buying; negative delta suggests more estimated selling.</p></article><article><h4>2. Read Trade Context</h4><p>Review the signal banner, candle direction, delta and divergence together. No single indicator confirms a trade or guarantees the next move.</p></article><article><h4>3. Watch the POC</h4><p>The yellow POC marker indicates an estimated high-volume price area. Watch how price reacts if it returns to that level.</p></article></div></section>
+          <section className="ofp-help-routine"><h3>✧ THE 3-STEP BEGINNER ORDER FLOW ROUTINE</h3><div className="ofp-help-steps"><article><h4>1. Check CVD Gauge</h4><p>Compare estimated buying and selling activity across the visible candles. Positive delta suggests more estimated buying; negative delta suggests more estimated selling.</p></article><article><h4>2. Read Trade Context</h4><p>Review the signal banner, candle direction, delta and divergence together. No single indicator confirms a trade or guarantees the next move.</p></article><article><h4>3. Watch the POC</h4><p>The grey POC box marks the estimated highest-volume price row in each candle. Watch how price reacts if it returns to that level.</p></article></div></section>
           <h3 className="ofp-help-section-title">CORE CONCEPTS EXPLAINED</h3>
           <article className="ofp-help-concept"><b className="ofp-help-badge bidask">Bid|Ask</b><div><h4>Left (Red) vs Right (Green) <span>Inside Candle</span></h4><p><strong className="ofp-red">Left numbers (Bid):</strong> estimated sell-side activity. <strong className="ofp-green">Right numbers (Ask):</strong> estimated buy-side activity. These values are modelled from candle/provider data, not actual exchange trade prints.</p></div></article>
-          <article className="ofp-help-concept"><b className="ofp-help-badge poc">POC</b><div><h4>Point of Control <span>High-volume estimate</span></h4><p>The POC marks the estimated price area with the greatest modelled volume. It can be used as a reference for support, resistance or a retest, not as a guaranteed institutional level.</p></div></article>
-          <article className="ofp-help-concept"><b className="ofp-help-badge div">DIV</b><div><h4>Candle Delta &amp; Divergence <span>Potential warning</span></h4><p><strong className="ofp-green">Delta</strong> is estimated buying minus estimated selling. <strong className="ofp-gold">Divergence</strong> appears when price makes a local high/low that estimated delta does not confirm. It is a clue to investigate, not a standalone reversal signal.</p></div></article>
+          <article className="ofp-help-concept"><b className="ofp-help-badge poc">POC</b><div><h4>Point of Control <span>High-volume estimate</span></h4><p>The POC box marks the estimated price row with the greatest modelled volume in that candle. It can be used as a reference for support, resistance or a retest, not as a guaranteed institutional level.</p></div></article>
+          <article className="ofp-help-concept"><b className="ofp-help-badge div">DIV</b><div><h4>Candle Delta &amp; Divergence <span>Potential warning</span></h4><p><strong className="ofp-green">Delta</strong> is estimated buying minus estimated selling. <strong className="ofp-gold">Divergence</strong> appears when price makes a local high/low that estimated delta does not confirm — shown as a magenta dot on the delta histogram. It is a clue to investigate, not a standalone reversal signal.</p></div></article>
           <article className="ofp-help-concept"><b className="ofp-help-badge abs">ABS</b><div><h4>Wick Absorption <span>Possible rejection</span></h4><p>A long wick can indicate rejection of a price area. Candle-only data cannot prove that large market orders were absorbed by passive limit orders, so this marker is only an estimate.</p></div></article>
           <div className="ofp-help-disclaimer">DATA TRANSPARENCY: This version estimates bid/ask splits and order-flow signals from candle data and provider volume proxies. It does not contain exchange-reported aggressor-side trade data.</div>
         </div>
@@ -332,47 +388,79 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
       <div className="ofp-chart" style={{ width: `${Math.max(wrapWidth, 1100) * zoom / 100}px`, minWidth: `${Math.max(wrapWidth, 1100) * zoom / 100}px`, height: `${480 * zoom / 100}px`, "--ofp-zoom": Math.max(0.65, Math.min(1.6, zoom / 100)) } as React.CSSProperties & { "--ofp-zoom": number }}>
         <div className="ofp-price-axis">{priceLevels.map((p,i)=><div key={i} style={{ top: `${i/(rows-1)*100}%` }}>${fmt(p)}</div>)}</div>
         <div className="ofp-grid">{priceLevels.map((p,i)=><div key={i} className="ofp-gridline" style={{ top: `${i/(rows-1)*100}%` }} />)}
-          {indicators.pocBox && poc !== null && poc >= minPrice && poc <= maxPrice && <div className="ofp-vpoc-line" style={{ top: `${(maxPrice-poc)/range*100}%` }}><span>vPOC EST. ${fmt(poc)}</span></div>}
           {bars.length ? bars.map((bar, bi) => {
-            const plotWidth = 78;
+            const plotWidth = 90;
             const candleTop = Math.max(0, (maxPrice - bar.high) / range * 100);
             const candleHeight = Math.max(2, (bar.high - bar.low) / range * 100);
-            return <div className="ofp-bar-column" key={`${bar.time}-${bi}`} style={{ left: `${bi / Math.max(1,bars.length) * plotWidth}%`, width: `${plotWidth / bars.length * 0.76}%` }}>
-              <div className="ofp-candle-wick" style={{ top: `${candleTop}%`, height: `${candleHeight}%` }} />
-              {(() => {
-                const bodyTop = (maxPrice - Math.max(bar.open, bar.close)) / range * 100;
-                const bodyHeight = Math.max(1.1, Math.abs(bar.close - bar.open) / range * 100);
-                const bullish = bar.close >= bar.open;
-                return <>
-                  <div className="ofp-candle-wick ofp-beginner-wick" style={{ top: `${candleTop}%`, height: `${candleHeight}%`, background: bullish ? "#20ad65" : "#e14c53" }} />
-                  {viewMode === "beginner" && <div className={`ofp-beginner-body ${bullish ? "up" : "down"}`} style={{ top: `${bodyTop}%`, height: `${bodyHeight}%` }} />}
-                  {viewMode === "beginner" && <div className="ofp-beginner-poc" style={{ top: `${(maxPrice - (bar.high - (bar.high - bar.low) * 0.5)) / range * 100}%` }} title="Estimated point of control">POC</div>}
-                  {viewMode === "pro" && <div className={`ofp-candle-outline ${bullish ? "up" : "down"}`} style={{ top: `${bodyTop}%`, height: `${bodyHeight}%` }} />}
-                </>;
-              })()}
+            const bodyTop = (maxPrice - Math.max(bar.open, bar.close)) / range * 100;
+            const bodyHeight = Math.max(1.1, Math.abs(bar.close - bar.open) / range * 100);
+            const bullish = bar.close >= bar.open;
+            return <div className="ofp-bar-column" key={`${bar.time}-${bi}`} style={{ left: `${bi / Math.max(1,bars.length) * plotWidth}%`, width: `${plotWidth / bars.length * 0.86}%` }}>
+              {viewMode === "beginner" ? <>
+                <div className="ofp-candle-wick ofp-beginner-wick" style={{ top: `${candleTop}%`, height: `${candleHeight}%`, background: bullish ? "#20ad65" : "#e14c53" }} />
+                <div className={`ofp-beginner-body ${bullish ? "up" : "down"}`} style={{ top: `${bodyTop}%`, height: `${bodyHeight}%` }} />
+                <div className="ofp-beginner-poc" style={{ top: `${(maxPrice - (bar.high - (bar.high - bar.low) * 0.5)) / range * 100}%` }} title="Estimated point of control">POC</div>
+              </> : (
+                // REDESIGN: solid thin body spanning high–low, through the
+                // centre of the footprint. Red = bearish candle, green =
+                // bullish candle. The old faint outline is gone.
+                <div className={`ofp-solid-body ${bullish ? "up" : "down"}`} style={{ top: `${candleTop}%`, height: `${candleHeight}%` }} title={bullish ? "Bullish candle (close >= open, est.)" : "Bearish candle (close < open, est.)"} />
+              )}
               {viewMode === "pro" && <div className="ofp-footprint-levels" style={{ top: `${candleTop}%`, height: `${candleHeight}%` }}>{bar.levels.map((level, ri) => {
-                const sellIntensity = level.sell / Math.max(1, bar.max);
-                const buyIntensity = level.buy / Math.max(1, bar.max);
                 const sellImbalance = indicators.diagonalImbalances && level.sell >= Math.max(1, level.buy) * 1.5;
                 const buyImbalance = indicators.diagonalImbalances && level.buy >= Math.max(1, level.sell) * 1.5;
-                // Variable-width bid/ask bars expand away from the centre, matching a stepped footprint ladder.
-                const sellWidth = Math.min(49, 25 + sellIntensity * 24);
-                const buyWidth = Math.min(49, 25 + buyIntensity * 24);
-                const isPocRow = indicators.pocBox && ri === Math.round((bar.high - bar.close) / Math.max(0.0001, bar.high - bar.low) * (rows - 1));
-                const sellAlpha = 0.28 + sellIntensity * 0.66;
-                const buyAlpha = 0.28 + buyIntensity * 0.66;
-                return <div key={ri} className={`ofp-level ${isPocRow ? "poc-level" : ""} ${buyImbalance ? "buy-heavy" : sellImbalance ? "sell-heavy" : ""} ${indicators.stackedImbalances && (buyImbalance || sellImbalance) ? "stacked-imbalance" : ""}`} title={`Estimated bid ${level.sell.toLocaleString("en-US")} · ask ${level.buy.toLocaleString("en-US")}`}>
-                  <span className={sellImbalance ? "imbalance-sell" : ""} style={{ width: `${sellWidth}%`, backgroundColor: `rgba(205, 54, 65, ${sellAlpha})` }}>{level.sell.toLocaleString("en-US")}</span>
-                  <span className={buyImbalance ? "imbalance-buy" : ""} style={{ width: `${buyWidth}%`, backgroundColor: `rgba(0, 169, 98, ${buyAlpha})` }}>{level.buy.toLocaleString("en-US")}</span>
+                // REDESIGN: POC row is the candle's true max-volume row.
+                // No inline background fills — colour comes from the CSS
+                // classes below (plain text, grey POC box).
+                const isPocRow = indicators.pocBox && ri === bar.pocRowIndex;
+                return <div key={ri} className={`ofp-level ${isPocRow ? "poc-level" : ""} ${buyImbalance ? "buy-heavy" : sellImbalance ? "sell-heavy" : ""}`} title={`Estimated bid ${level.sell.toLocaleString("en-US")} · ask ${level.buy.toLocaleString("en-US")}`}>
+                  <span className={sellImbalance ? "imbalance-sell" : ""}>{level.sell.toLocaleString("en-US")}</span>
+                  <span className={buyImbalance ? "imbalance-buy" : ""}>{level.buy.toLocaleString("en-US")}</span>
                 </div>;
               })}</div>}
-              <div className="ofp-bar-stats">{indicators.totalCandleVolume && <span>{(bar.totalBuy+bar.totalSell).toLocaleString("en-US")}</span>}{indicators.candleDelta && <b className={bar.delta < 0 ? "negative" : "positive"}>{bar.delta > 0 ? "+" : ""}{bar.delta}</b>}{indicators.deltaDivergence && showSignals && divergenceForBar(bi) && <small title={`${divergenceForBar(bi)}: price extreme is not confirmed by estimated delta`}>{divergenceForBar(bi)}</small>}{indicators.wickAbsorption && (bar.high - Math.max(bar.open,bar.close) > (bar.high-bar.low)*0.35 || Math.min(bar.open,bar.close)-bar.low > (bar.high-bar.low)*0.35) && <em title="Possible wick absorption (estimated)">✦</em>}{indicators.zeroPrints && bar.levels.some(level => level.sell === 0 || level.buy === 0) && <i title="Possible zero print (estimated)">Z</i>}{indicators.unfinishedAuctions && (bar.close === bar.high || bar.close === bar.low) && <u title="Possible unfinished auction (estimated)">*</u>}</div>
+              {/* REDESIGN: volume/delta moved to the stats strip below the
+                  chart. Only the small markers (absorption / zero print /
+                  unfinished auction) stay here. */}
+              <div className="ofp-bar-stats">{indicators.wickAbsorption && (bar.high - Math.max(bar.open,bar.close) > (bar.high-bar.low)*0.35 || Math.min(bar.open,bar.close)-bar.low > (bar.high-bar.low)*0.35) && <em title="Possible wick absorption (estimated)">✦</em>}{indicators.zeroPrints && bar.levels.some(level => level.sell === 0 || level.buy === 0) && <i title="Possible zero print (estimated)">Z</i>}{indicators.unfinishedAuctions && (bar.close === bar.high || bar.close === bar.low) && <u title="Possible unfinished auction (estimated)">*</u>}</div>
               <div className="ofp-bar-time">{bar.time}</div>
             </div>;
           }) : <div className="ofp-empty">{status === "loading" ? "Loading market candles…" : "No verified live candles available. Check the market-data provider configuration."}</div>}
         </div>
       </div>
     </div>
+    {/* REDESIGN: stats strip + delta histogram, as in the target screenshot.
+        Columns are in the same order as the footprint candles above.
+        Rows: total volume / delta / largest positive level-delta /
+        largest negative level-delta / delta %. Magenta = largest |delta|. */}
+    {bars.length > 0 && <>
+      <div className="ofp-stats-strip" style={{ gridTemplateColumns: `46px repeat(${bars.length}, minmax(0, 1fr))` }}>
+        <span className="ofp-stat-label">VOL</span>
+        {bars.map((bar, bi) => <span key={`v-${bi}`} className="ofp-stat-cell ofp-stat-vol">{indicators.totalCandleVolume ? (bar.totalBuy + bar.totalSell).toLocaleString("en-US") : "—"}</span>)}
+        <span className="ofp-stat-label">Δ</span>
+        {bars.map((bar, bi) => <span key={`d-${bi}`} className={`ofp-stat-cell ofp-stat-delta ${bar.delta < 0 ? "negative" : "positive"} ${isExtremeDelta(bar) ? "ofp-stat-extreme" : ""}`}>{indicators.candleDelta ? `${bar.delta > 0 ? "+" : ""}${bar.delta.toLocaleString("en-US")}` : "—"}</span>)}
+        <span className="ofp-stat-label">Δ MAX</span>
+        {bars.map((bar, bi) => <span key={`mx-${bi}`} className="ofp-stat-cell ofp-stat-max">+{bar.maxLevelDelta.toLocaleString("en-US")}</span>)}
+        <span className="ofp-stat-label">Δ MIN</span>
+        {bars.map((bar, bi) => <span key={`mn-${bi}`} className="ofp-stat-cell ofp-stat-min">{bar.minLevelDelta.toLocaleString("en-US")}</span>)}
+        <span className="ofp-stat-label">Δ %</span>
+        {bars.map((bar, bi) => <span key={`p-${bi}`} className={`ofp-stat-cell ofp-stat-pct ${bar.deltaPct < 0 ? "negative" : "positive"}`}>{bar.deltaPct > 0 ? "+" : ""}{bar.deltaPct.toFixed(2)}%</span>)}
+      </div>
+      <div className="ofp-delta-hist" style={{ gridTemplateColumns: `46px repeat(${bars.length}, minmax(0, 1fr))` }}>
+        <span className="ofp-stat-label">Δ HIST</span>
+        {bars.map((bar, bi) => {
+          const divergence = indicators.deltaDivergence ? divergenceForBar(bi) : null;
+          const barH = Math.max(4, Math.abs(bar.delta) / maxAbsDelta * 100);
+          const wickH = Math.max(2, (bar.maxLevelDelta - bar.minLevelDelta) / maxLevelDeltaRange * 100);
+          const wickBottom = Math.max(0, (barH - wickH) / 2);
+          return <div key={`h-${bi}`} className="ofp-hist-col" title={`${bar.time} · Vol ${(bar.totalBuy + bar.totalSell).toLocaleString("en-US")} · Δ ${bar.delta > 0 ? "+" : ""}${bar.delta}${divergence ? ` · ${divergence}` : ""}`}>
+            {divergence && <span className={`ofp-div-dot ${divergence === "Bullish DIV" ? "below" : "above"}`} title={`${divergence}: price extreme is not confirmed by estimated delta`}>●</span>}
+            <span className="ofp-hist-wick" style={{ height: `${wickH}%`, bottom: `${wickBottom}%` }} />
+            <div className={`ofp-hist-bar ${bar.delta >= 0 ? "up" : "down"} ${isExtremeDelta(bar) ? "extreme" : ""}`} style={{ height: `${barH}%` }} />
+          </div>;
+        })}
+      </div>
+      <p className="ofp-hist-caption">Δ histogram · magenta bar = largest |Δ| in view · <span className="ofp-div-dot-inline">●</span> = delta divergence (estimated) · All bid/ask, delta and POC values are candle-derived estimates, not exchange trade prints.</p>
+    </>}
     <section className="ofp-absorption-panel" aria-label="Absorption candidates">
       <div className="ofp-absorption-heading"><div><span>TRADE-PRINT ANALYTICS</span><h3>Absorption Candidates</h3></div><b>{absorptionStatus === "loading" ? "LOADING" : absorptionStatus === "error" ? "UNAVAILABLE" : `${absorptionCandidates.length} FOUND`}</b></div>
       <p className="ofp-absorption-disclaimer">Heuristic candidates from stored trade prints. These are separate from the candle-derived footprint above and do not confirm hidden or institutional orders.</p>
@@ -381,6 +469,6 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
     </section>
     <div className="ofp-data-note">DATA TRANSPARENCY: The cells and buy/sell split are <b>candle-derived estimates</b>, not exchange-reported bid/ask volume. True footprint delta requires trade-level aggressor-side data. {source && `Provider: ${source}.`}</div>
     <button className="ofp-legend-toggle" onClick={() => setLegend(v => !v)}><b>Order Flow Footprint Legend &amp; Indicators</b><span>Estimated view · {source || "Market feed"}</span><ChevronDown size={16}/></button>
-    {legend && <div className="ofp-legend"><span><i className="buy"></i> Relative buy-side estimate</span><span><i className="sell"></i> Relative sell-side estimate</span><span><i className="poc"></i> Last price reference</span><p>Numbers are modelled from candle direction and provider volume/tick-volume proxies; they are not real bid × ask prints, and should not be used as verified order-flow signals.</p></div>}
+    {legend && <div className="ofp-legend"><span><i className="buy"></i> Relative buy-side estimate</span><span><i className="sell"></i> Relative sell-side estimate</span><span><i className="poc"></i> POC — highest-volume row (est.)</span><p>Numbers are modelled from candle direction and provider volume/tick-volume proxies; they are not real bid × ask prints, and should not be used as verified order-flow signals.</p></div>}
   </section>;
 }
