@@ -521,7 +521,7 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
           ladder column shares the exact candle width/pitch, so it belongs
           unambiguously to the candle directly above it. Rows run from the
           candle high to its low; they are not overlaid on the candle body. */}
-      {viewMode === "pro" && bars.length > 0 && <div className="ofp-footprint-strip" aria-label="Footprint levels aligned beneath each candle">
+      {bars.length > 0 && <div className="ofp-footprint-strip" aria-label="Footprint levels aligned beneath each candle">
         <div className="ofp-footprint-gutter" style={{ width: `${LABEL_WIDTH}px` }} />
         {bars.map((bar, bi) => <div className="ofp-footprint-column" key={`fp-${bar.time}-${bi}`}>
           {bar.levels.map((level, ri) => {
