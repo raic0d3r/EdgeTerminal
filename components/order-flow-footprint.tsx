@@ -38,7 +38,8 @@
  *    under its candle at any zoom, width or scroll position. The old
  *    absolute-% bar positioning and the separate strip/histogram grids
  *    are gone — that split is what let the columns drift apart.
- *  - HISTORY: renders up to HISTORY_BARS = 1000 candles (was 10).
+ *  - HISTORY: requests historyBars=1000 from /api/market (which
+ *    honours 100–2500, default 500) and renders up to 1,000 candles.
  *    Scroll / drag left to go back through history, right to the newest.
  *    The view auto-follows the latest candle only while you are at the
  *    right edge; scrolling left pauses follow-up, and RESET / "Jump to
@@ -72,12 +73,13 @@ import {
 } from "@/lib/orderflow/engine";
 
 type Candle = { time: string; open: number; high: number; low: number; close: number; volume?: number | null };
-type ApiQuote = { status: string; data?: { price?: number | null; source?: string; updatedAt?: string | null; candles?: Candle[] }; error?: string };
+type ApiQuote = { status: string; data?: { price?: number | null; source?: string; updatedAt?: string | null; candles?: Candle[]; history?: { requestedBars?: number; returnedBars?: number; oldestCandle?: string | null; newestCandle?: string | null } }; error?: string };
 type AbsorptionCandidate = { timestamp: number; price: number; type: "buy-absorption" | "sell-absorption"; aggressorSide: "buy" | "sell"; aggressorVolume: number; opposingVolume: number; followThroughTicks: number; strength: "low" | "moderate" | "high"; evidence: string };
 type AbsorptionResponse = { status: string; dataNote?: string; candidateCount?: number; candidates?: AbsorptionCandidate[]; error?: string };
 
 function fmt(n: number, digits = 2) { return n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }); }
 function timeLabel(value: string) { const d = new Date(value); return Number.isNaN(d.getTime()) ? value.slice(-5) : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }); }
+function dateTimeLabel(value: string | null | undefined) { if (!value) return "—"; const d = new Date(value); return Number.isNaN(d.getTime()) ? value : d.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }); }
 
 // V2 — signed formatting. Never produces "+-": "+" is added only for a
 // positive value; a negative value already carries its own "-".
@@ -149,6 +151,10 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
   const [viewMode, setViewMode] = useState<"beginner" | "pro">("pro");
   const [legend, setLegend] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  // How many bars to ask the market API for. /api/market honours
+  // ?historyBars= (clamped 100–2500, default 500) — see README.
+  const HISTORY_BARS = 1000;
+  const [historyInfo, setHistoryInfo] = useState<{ requested: number; returned: number; oldest: string | null; newest: string | null } | null>(null);
   const chartWrapRef = useRef<HTMLDivElement | null>(null);
   const dragState = useRef<{ startX: number; scrollLeft: number; pointerId: number } | null>(null);
 
@@ -203,7 +209,11 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
     const load = async () => {
       try {
         const symbol = getFootprintSymbol(asset);
-        const res = await fetchMarketData(marketApiUrl(symbol, interval), { cache: "no-store" });
+        // Ask for the full history window: without this the API
+        // defaults to historyBars=500, so 1,000 bars could never load.
+        const baseUrl = marketApiUrl(symbol, interval);
+        const historyUrl = `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}historyBars=${HISTORY_BARS}`;
+        const res = await fetchMarketData(historyUrl, { cache: "no-store" });
         const json: ApiQuote = await res.json();
         if (!alive) return;
         // Exness can return verified historical candles while its live tick
@@ -212,6 +222,7 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
         const hasVerifiedCandles = Array.isArray(json.data?.candles) && json.data.candles.length > 0;
         if (json.data && (json.status === "live" || json.status === "historical" || json.status === "closed") && hasVerifiedCandles) {
           setCandles(json.data.candles || []);
+          setHistoryInfo(json.data.history ? { requested: json.data.history.requestedBars ?? HISTORY_BARS, returned: json.data.history.returnedBars ?? (json.data.candles || []).length, oldest: json.data.history.oldestCandle ?? null, newest: json.data.history.newestCandle ?? null } : null);
           setPrice(json.data.price ?? null);
           setSource(json.data.source || "Market provider");
           setUpdatedAt(json.data.updatedAt || null);
@@ -219,6 +230,7 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
         } else {
           setStatus(json.status || "unavailable");
           setCandles([]);
+          setHistoryInfo(null);
           setPrice(null);
         }
       } catch { if (alive) setStatus("unavailable"); }
@@ -261,9 +273,9 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
 
   // V2: 12 rows, and up to HISTORY_BARS candles of history (was 10).
   // The component renders whatever the API returned, up to this cap —
-  // no bars are invented. See the README for the API-side limit.
+  // no bars are invented. The fetch above asks for historyBars=1000;
+  // the status bar shows how many the API actually returned.
   const rows = 12;
-  const HISTORY_BARS = 1000;
   const bars = useMemo(() => candles.slice(-HISTORY_BARS).map((c, index) => {
     const span = Math.max(c.high - c.low, 0.01);
     const base = Math.max(1, Math.round(c.volume || 0));
@@ -463,7 +475,7 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
     </div>
     {showSignals && <div className="ofp-signalbar"><b className={delta < 0 ? "negative" : "positive"}>↘ {delta < 0 ? "SELLING PRESSURE (EST.)" : "BUYING PRESSURE (EST.)"}</b><span>Volume-at-price estimate</span><strong>{price === null ? "Price unavailable" : "$" + fmt(price)}</strong><small>{status === "live" ? `Source: ${source}` : "Waiting for verified live provider data"}</small></div>}
     {/* V2 — history status bar: outside the scroll area so it stays visible. */}
-    <div className="ofp-history-bar"><span>Showing <b>{bars.length}</b> candle{bars.length === 1 ? "" : "s"}{candles.length > bars.length ? ` · ${candles.length} loaded` : ""} · up to {HISTORY_BARS} · scroll / drag left for older history</span><span className={followLatest ? "ofp-follow on" : "ofp-follow"}>{followLatest ? "Following latest" : "Paused — you scrolled into history"}</span>{!followLatest && <button type="button" onClick={scrollToLatest}>Jump to latest →</button>}</div>
+    <div className="ofp-history-bar"><span>Showing <b>{bars.length}</b> candle{bars.length === 1 ? "" : "s"}{historyInfo ? ` · API returned ${historyInfo.returned} of ${historyInfo.requested} requested` : ` · up to ${HISTORY_BARS}`} · {historyInfo ? `${dateTimeLabel(historyInfo.oldest)} – ${dateTimeLabel(historyInfo.newest)}` : "scroll / drag left for older history"}</span><span className={followLatest ? "ofp-follow on" : "ofp-follow"}>{followLatest ? "Following latest" : "Paused — you scrolled into history"}</span>{!followLatest && <button type="button" onClick={scrollToLatest}>Jump to latest →</button>}</div>
     {/* V2 — ONE shared scroll container for chart + strip + histogram.
         One inner width, one candle width, one 46px left gutter and one
         62px right axis column, so every strip/histogram column sits
@@ -550,9 +562,9 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
         <span className="ofp-hist-spacer" /></div>
       </div>
       <p className="ofp-hist-caption">Δ histogram · magenta bar = largest |Δ| in view · <span className="ofp-div-dot-inline">●</span> = delta divergence (estimated) · All bid/ask, delta and POC values are candle-derived estimates, not exchange trade prints.</p>
-      </div>
-    </div>
     </>}
+  </div>
+</div>
     <section className="ofp-absorption-panel" aria-label="Absorption candidates">
       <div className="ofp-absorption-heading"><div><span>TRADE-PRINT ANALYTICS</span><h3>Absorption Candidates</h3></div><b>{absorptionStatus === "loading" ? "LOADING" : absorptionStatus === "error" ? "UNAVAILABLE" : `${absorptionCandidates.length} FOUND`}</b></div>
       <p className="ofp-absorption-disclaimer">Heuristic candidates from stored trade prints. These are separate from the candle-derived footprint above and do not confirm hidden or institutional orders.</p>
