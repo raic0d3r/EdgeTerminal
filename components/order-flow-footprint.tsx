@@ -157,6 +157,9 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
   const [historyInfo, setHistoryInfo] = useState<{ requested: number; returned: number; oldest: string | null; newest: string | null } | null>(null);
   const chartWrapRef = useRef<HTMLDivElement | null>(null);
   const dragState = useRef<{ startX: number; scrollLeft: number; pointerId: number } | null>(null);
+  // Index of the first candle currently visible in the horizontal viewport.
+  // The vertical price scale follows the visible window, not all 1,000 bars.
+  const [visibleAnchor, setVisibleAnchor] = useState(0);
 
   useEffect(() => {
     const node = chartWrapRef.current;
@@ -304,10 +307,6 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
   const volume = current ? current.totalBuy + current.totalSell : 0;
   const delta = current?.delta || 0;
   const poc = price ?? current?.close ?? null;
-  const minPrice = bars.length ? Math.min(...bars.map(b => b.low)) : (price ?? 0) - (getFootprintSymbol(asset) === "BTC/USD" ? 100 : 4);
-  const maxPrice = bars.length ? Math.max(...bars.map(b => b.high)) : (price ?? 0) + (getFootprintSymbol(asset) === "BTC/USD" ? 100 : 4);
-  const range = Math.max(maxPrice - minPrice, 0.1);
-  const priceLevels = Array.from({ length: rows }, (_, i) => maxPrice - (range * i / (rows - 1)));
   const lastCandle = current;
 
   // V2 — ONE shared column layout for chart + strip + histogram.
@@ -327,6 +326,29 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
   const fillCandleWidth = bars.length > 0 ? (wrapWidth - LABEL_WIDTH - AXIS_WIDTH) / bars.length - GAP : baseCandleWidth;
   const candleWidth = Math.max(24, Math.round(Math.max(baseCandleWidth, fillCandleWidth)));
   const innerWidth = bars.length ? LABEL_WIDTH + bars.length * (candleWidth + GAP) + AXIS_WIDTH : Math.max(wrapWidth, 1100);
+
+  // IMPORTANT: calculate the y-axis from the candles in the current viewport.
+  // Using the min/max of all 1,000 history bars compresses recent candles into
+  // a thin horizontal strip (the issue shown in the user's screenshot).
+  // Keep one neighbouring candle on either side to avoid scale jumps at edges.
+  const visibleStart = Math.max(0, visibleAnchor - 1);
+  const visibleEnd = Math.min(
+    bars.length,
+    visibleAnchor + Math.ceil(wrapWidth / (candleWidth + GAP)) + 2,
+  );
+  const visibleBars = bars.slice(visibleStart, Math.max(visibleStart + 1, visibleEnd));
+  const rawMinPrice = visibleBars.length
+    ? Math.min(...visibleBars.map(bar => bar.low))
+    : (price ?? 0) - (getFootprintSymbol(asset) === "BTC/USD" ? 100 : 4);
+  const rawMaxPrice = visibleBars.length
+    ? Math.max(...visibleBars.map(bar => bar.high))
+    : (price ?? 0) + (getFootprintSymbol(asset) === "BTC/USD" ? 100 : 4);
+  const rawRange = Math.max(rawMaxPrice - rawMinPrice, 0.1);
+  const scalePadding = rawRange * 0.10;
+  const minPrice = rawMinPrice - scalePadding;
+  const maxPrice = rawMaxPrice + scalePadding;
+  const range = Math.max(maxPrice - minPrice, 0.1);
+  const priceLevels = Array.from({ length: rows }, (_, i) => maxPrice - (range * i / (rows - 1)));
 
   // V2 — history scrolling: follow the newest candle only while the user
   // is at the right edge. Scrolling left pauses follow-up so the view
@@ -356,6 +378,10 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
     const nearRight = node.scrollWidth - node.scrollLeft - node.clientWidth < 80;
     followLatestRef.current = nearRight;
     setFollowLatest(nearRight);
+    const nextAnchor = Math.max(0, Math.floor(
+      Math.max(0, node.scrollLeft - LABEL_WIDTH) / (candleWidth + GAP),
+    ));
+    setVisibleAnchor(previous => previous === nextAnchor ? previous : nextAnchor);
   };
 
   // Largest |delta| in view — that bar (and its stats cell) is magenta,
@@ -499,21 +525,23 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
                 <div className={`ofp-beginner-body ${bullish ? "up" : "down"}`} style={{ top: `${bodyTop}%`, height: `${bodyHeight}%` }} />
                 <div className="ofp-beginner-poc" style={{ top: `${(maxPrice - (bar.high - (bar.high - bar.low) * 0.5)) / range * 100}%` }} title="Estimated point of control">POC</div>
               </> : (
-                // PRO MODE: bid/ask footprint ladder inside the main chart.
-                // Rows map to this candle's actual high-to-low price range.
-                <div className="ofp-footprint-levels" style={{ top: `${candleTop}%`, height: `${candleHeight}%` }}>
-                  {bar.levels.map((level, ri) => {
-                    const sellImbalance = indicators.diagonalImbalances && level.sell >= Math.max(1, level.buy) * 1.5;
-                    const buyImbalance = indicators.diagonalImbalances && level.buy >= Math.max(1, level.sell) * 1.5;
-                    const isPocRow = indicators.pocBox && ri === bar.pocRowIndex;
-                    return <div key={ri} className={`ofp-level ${isPocRow ? "poc-level" : ""} ${buyImbalance ? "buy-heavy" : sellImbalance ? "sell-heavy" : ""}`} title={`Estimated bid ${level.sell.toLocaleString("en-US")} · ask ${level.buy.toLocaleString("en-US")}`}>
-                      <span className={sellImbalance ? "imbalance-sell" : ""}>{level.sell.toLocaleString("en-US")}</span>
-                      <span className={buyImbalance ? "imbalance-buy" : ""}>{level.buy.toLocaleString("en-US")}</span>
-                    </div>;
-                  })}
-                  <div className={`ofp-footprint-spine ${bullish ? "up" : "down"}`} aria-hidden="true" />
-                </div>
+                // REDESIGN: solid thin body spanning high–low, through the
+                // centre of the footprint. Red = bearish candle, green =
+                // bullish candle. The old faint outline is gone.
+                <div className={`ofp-solid-body ${bullish ? "up" : "down"}`} style={{ top: `${candleTop}%`, height: `${candleHeight}%` }} title={bullish ? "Bullish candle (close >= open, est.)" : "Bearish candle (close < open, est.)"} />
               )}
+              {viewMode === "pro" && <div className="ofp-footprint-levels" style={{ top: `${candleTop}%`, height: `${candleHeight}%` }}>{bar.levels.map((level, ri) => {
+                const sellImbalance = indicators.diagonalImbalances && level.sell >= Math.max(1, level.buy) * 1.5;
+                const buyImbalance = indicators.diagonalImbalances && level.buy >= Math.max(1, level.sell) * 1.5;
+                // REDESIGN: POC row is the candle's true max-volume row.
+                // No inline background fills — colour comes from the CSS
+                // classes below (plain text, grey POC box).
+                const isPocRow = indicators.pocBox && ri === bar.pocRowIndex;
+                return <div key={ri} className={`ofp-level ${isPocRow ? "poc-level" : ""} ${buyImbalance ? "buy-heavy" : sellImbalance ? "sell-heavy" : ""}`} title={`Estimated bid ${level.sell.toLocaleString("en-US")} · ask ${level.buy.toLocaleString("en-US")}`}>
+                  <span className={sellImbalance ? "imbalance-sell" : ""}>{level.sell.toLocaleString("en-US")}</span>
+                  <span className={buyImbalance ? "imbalance-buy" : ""}>{level.buy.toLocaleString("en-US")}</span>
+                </div>;
+              })}</div>}
               {/* REDESIGN: volume/delta moved to the stats strip below the
                   chart. Only the small markers (absorption / zero print /
                   unfinished auction) stay here. */}
@@ -527,7 +555,6 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
             absolutely-positioned overlay — so it can never cover a candle. */}
         <div className="ofp-price-axis" style={{ width: `${AXIS_WIDTH}px` }}>{priceLevels.map((p,i)=><div key={i} style={{ top: `${i/(rows-1)*100}%` }}>${fmt(p)}</div>)}</div>
       </div>
-      {/* Pro footprint is rendered within each candle column above. */}
     {/* V2: stats strip + delta histogram now live INSIDE the shared
         scroll container (see above) and each row is a flex row with the
         same layout as the chart: 46px label + N fixed-width candle
