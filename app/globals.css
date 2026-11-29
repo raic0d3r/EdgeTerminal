@@ -2971,6 +2971,8 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
 .edge-tv-history-controls button:disabled{opacity:.32;cursor:not-allowed}
 @media(max-width:640px){.edge-tv-history-controls{gap:2px;margin-inline:2px}.edge-tv-history-controls button{width:30px;min-width:30px;height:30px;font-size:20px}}
 
+
+/* === EdgeTerminal footprint v2 — appended overrides (see footprint-redesign.css) === */
 /* ==========================================================================
    EdgeTerminal — Footprint redesign CSS (target screenshot look)
    --------------------------------------------------------------------------
