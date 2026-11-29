@@ -297,7 +297,7 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
     const minLevelDelta = Math.min(...levelDeltas);
     const totalVolume = totalBuy + totalSell;
     const deltaPct = totalVolume ? (totalBuy - totalSell) / totalVolume * 100 : 0;
-    return { ...c, index, levels, max, totalBuy, totalSell, delta: totalBuy - totalSell, totalVolume, deltaPct, pocRowIndex, maxLevelDelta, minLevelDelta, time: timeLabel(c.time) };
+    return { ...c, index, levels, max, totalBuy, totalSell, delta: totalBuy - totalSell, totalVolume, deltaPct, pocRowIndex, maxLevelDelta, minLevelDelta, time: (interval === "1d" || interval === "1w" || interval === "1M" ? dateTimeLabel(c.time).slice(0, 6) : timeLabel(c.time)) };
   }), [candles]);
   const current = bars[bars.length - 1];
   const cvd = bars.reduce((sum, b) => sum + b.delta, 0);
