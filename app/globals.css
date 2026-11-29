@@ -3416,3 +3416,159 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
   justify-content: flex-start;
   text-align: left;
 }
+
+/* PRO FOOTPRINT IN MAIN PRICE CHART — bid/ask ladder surrounds a central
+   directional spine and is mapped to each candle's own high/low range. */
+.ofp-bar-column .ofp-footprint-levels {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: 0 !important;
+  z-index: 3 !important;
+  box-sizing: border-box !important;
+  pointer-events: auto;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  flex: 1 1 0 !important;
+  width: 100%;
+  min-height: 0 !important;
+  height: auto !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #f0f0f0;
+  font: 600 clamp(7px, 0.72vw, 11px)/1 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  white-space: nowrap;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level span {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow: visible;
+  padding: 0 2px;
+  background: transparent !important;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  position: relative;
+  z-index: 2;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level span:first-child {
+  justify-content: flex-end;
+  text-align: right;
+  color: #e7e7e7;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level span:last-child {
+  justify-content: flex-start;
+  text-align: left;
+  color: #24d17a;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level .imbalance-sell { color: #ef5964 !important; }
+.ofp-bar-column .ofp-footprint-levels .ofp-level .imbalance-buy { color: #27e58a !important; }
+.ofp-bar-column .ofp-footprint-levels .ofp-level.poc-level {
+  background: rgba(130,130,130,.48) !important;
+  outline: 1px solid rgba(210,210,210,.32);
+}
+.ofp-bar-column .ofp-footprint-spine {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 4px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.ofp-bar-column .ofp-footprint-spine.up { background: #20c56b; }
+.ofp-bar-column .ofp-footprint-spine.down { background: #ef343b; }
+
+/* PRO FOOTPRINT IN MAIN PRICE CHART — bid/ask ladder surrounds a central
+   directional spine and is mapped to each candle's own high/low range. */
+.ofp-bar-column .ofp-footprint-levels {
+  position: absolute !important; left: 0 !important; right: 0 !important;
+  bottom: auto !important; width: 100% !important; display: flex !important;
+  flex-direction: column !important; justify-content: space-between !important;
+  gap: 0 !important; padding: 0 !important; overflow: visible !important;
+  border: 0 !important; z-index: 3 !important; box-sizing: border-box !important;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level {
+  position: relative; display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  flex: 1 1 0 !important; width: 100%; min-height: 0 !important;
+  height: auto !important; border: 0 !important; background: transparent !important;
+  color: #f0f0f0; font: 600 clamp(7px, 0.72vw, 11px)/1 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  white-space: nowrap;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level span {
+  min-width: 0; display: flex; align-items: center; overflow: visible;
+  padding: 0 2px; background: transparent !important;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000; position: relative; z-index: 2;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level span:first-child {
+  justify-content: flex-end; text-align: right; color: #e7e7e7;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level span:last-child {
+  justify-content: flex-start; text-align: left; color: #24d17a;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level .imbalance-sell { color: #ef5964 !important; }
+.ofp-bar-column .ofp-footprint-levels .ofp-level .imbalance-buy { color: #27e58a !important; }
+.ofp-bar-column .ofp-footprint-levels .ofp-level.poc-level {
+  background: rgba(130,130,130,.48) !important;
+  outline: 1px solid rgba(210,210,210,.32);
+}
+.ofp-bar-column .ofp-footprint-spine {
+  position: absolute; z-index: 1; top: 0; bottom: 0; left: 50%; width: 4px;
+  transform: translateX(-50%); border-radius: 1px; pointer-events: none;
+}
+.ofp-bar-column .ofp-footprint-spine.up { background: #20c56b; }
+.ofp-bar-column .ofp-footprint-spine.down { background: #ef343b; }
+
+/* PRO FOOTPRINT IN MAIN PRICE CHART — bid/ask ladder surrounds a central
+   directional spine and is mapped to each candle's own high/low range. */
+.ofp-bar-column .ofp-footprint-levels {
+  position: absolute !important; left: 0 !important; right: 0 !important;
+  bottom: auto !important; width: 100% !important; display: flex !important;
+  flex-direction: column !important; justify-content: space-between !important;
+  gap: 0 !important; padding: 0 !important; overflow: visible !important;
+  border: 0 !important; z-index: 3 !important; box-sizing: border-box !important;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level {
+  position: relative; display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  flex: 1 1 0 !important; width: 100%; min-height: 0 !important;
+  height: auto !important; border: 0 !important; background: transparent !important;
+  color: #f0f0f0; font: 600 clamp(7px, 0.72vw, 11px)/1 ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  white-space: nowrap;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level span {
+  min-width: 0; display: flex; align-items: center; overflow: visible;
+  padding: 0 2px; background: transparent !important;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000; position: relative; z-index: 2;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level span:first-child {
+  justify-content: flex-end; text-align: right; color: #e7e7e7;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level span:last-child {
+  justify-content: flex-start; text-align: left; color: #24d17a;
+}
+.ofp-bar-column .ofp-footprint-levels .ofp-level .imbalance-sell { color: #ef5964 !important; }
+.ofp-bar-column .ofp-footprint-levels .ofp-level .imbalance-buy { color: #27e58a !important; }
+.ofp-bar-column .ofp-footprint-levels .ofp-level.poc-level {
+  background: rgba(130,130,130,.48) !important;
+  outline: 1px solid rgba(210,210,210,.32);
+}
+.ofp-bar-column .ofp-footprint-spine {
+  position: absolute; z-index: 1; top: 0; bottom: 0; left: 50%; width: 4px;
+  transform: translateX(-50%); border-radius: 1px; pointer-events: none;
+}
+.ofp-bar-column .ofp-footprint-spine.up { background: #20c56b; }
+.ofp-bar-column .ofp-footprint-spine.down { background: #ef343b; }

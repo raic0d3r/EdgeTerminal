@@ -1,0 +1,7 @@
+PRO MODE UPDATE
+
+The Pro footprint ladder is now rendered inside each candle column in the main price chart.
+Bid estimates appear on the left, ask estimates on the right, a directional green/red spine runs through the centre, and the POC row remains highlighted.
+The separate footprint strip below the chart has been removed. The Volume/Delta statistics strip and delta histogram remain in their existing positions.
+Beginner mode continues to show standard OHLC candles.
+Data remains candle-derived estimates, not exchange-reported bid/ask prints.

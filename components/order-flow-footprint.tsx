@@ -499,10 +499,20 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
                 <div className={`ofp-beginner-body ${bullish ? "up" : "down"}`} style={{ top: `${bodyTop}%`, height: `${bodyHeight}%` }} />
                 <div className="ofp-beginner-poc" style={{ top: `${(maxPrice - (bar.high - (bar.high - bar.low) * 0.5)) / range * 100}%` }} title="Estimated point of control">POC</div>
               </> : (
-                // REDESIGN: solid thin body spanning high–low, through the
-                // centre of the footprint. Red = bearish candle, green =
-                // bullish candle. The old faint outline is gone.
-                <div className={`ofp-solid-body ${bullish ? "up" : "down"}`} style={{ top: `${candleTop}%`, height: `${candleHeight}%` }} title={bullish ? "Bullish candle (close >= open, est.)" : "Bearish candle (close < open, est.)"} />
+                // PRO MODE: bid/ask footprint ladder inside the main chart.
+                // Rows map to this candle's actual high-to-low price range.
+                <div className="ofp-footprint-levels" style={{ top: `${candleTop}%`, height: `${candleHeight}%` }}>
+                  {bar.levels.map((level, ri) => {
+                    const sellImbalance = indicators.diagonalImbalances && level.sell >= Math.max(1, level.buy) * 1.5;
+                    const buyImbalance = indicators.diagonalImbalances && level.buy >= Math.max(1, level.sell) * 1.5;
+                    const isPocRow = indicators.pocBox && ri === bar.pocRowIndex;
+                    return <div key={ri} className={`ofp-level ${isPocRow ? "poc-level" : ""} ${buyImbalance ? "buy-heavy" : sellImbalance ? "sell-heavy" : ""}`} title={`Estimated bid ${level.sell.toLocaleString("en-US")} · ask ${level.buy.toLocaleString("en-US")}`}>
+                      <span className={sellImbalance ? "imbalance-sell" : ""}>{level.sell.toLocaleString("en-US")}</span>
+                      <span className={buyImbalance ? "imbalance-buy" : ""}>{level.buy.toLocaleString("en-US")}</span>
+                    </div>;
+                  })}
+                  <div className={`ofp-footprint-spine ${bullish ? "up" : "down"}`} aria-hidden="true" />
+                </div>
               )}
               {/* REDESIGN: volume/delta moved to the stats strip below the
                   chart. Only the small markers (absorption / zero print /
@@ -517,25 +527,7 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
             absolutely-positioned overlay — so it can never cover a candle. */}
         <div className="ofp-price-axis" style={{ width: `${AXIS_WIDTH}px` }}>{priceLevels.map((p,i)=><div key={i} style={{ top: `${i/(rows-1)*100}%` }}>${fmt(p)}</div>)}</div>
       </div>
-      {/* Footprint ladder is a dedicated row BELOW the candle chart. Each
-          ladder column shares the exact candle width/pitch, so it belongs
-          unambiguously to the candle directly above it. Rows run from the
-          candle high to its low; they are not overlaid on the candle body. */}
-      {bars.length > 0 && <div className="ofp-footprint-strip" aria-label="Footprint levels aligned beneath each candle">
-        <div className="ofp-footprint-gutter" style={{ width: `${LABEL_WIDTH}px` }} />
-        {bars.map((bar, bi) => <div className="ofp-footprint-column" key={`fp-${bar.time}-${bi}`}>
-          {bar.levels.map((level, ri) => {
-            const sellImbalance = indicators.diagonalImbalances && level.sell >= Math.max(1, level.buy) * 1.5;
-            const buyImbalance = indicators.diagonalImbalances && level.buy >= Math.max(1, level.sell) * 1.5;
-            const isPocRow = indicators.pocBox && ri === bar.pocRowIndex;
-            return <div key={ri} className={`ofp-level ${isPocRow ? "poc-level" : ""} ${buyImbalance ? "buy-heavy" : sellImbalance ? "sell-heavy" : ""}`} title={`Estimated bid ${level.sell.toLocaleString("en-US")} · ask ${level.buy.toLocaleString("en-US")}`}>
-              <span className={sellImbalance ? "imbalance-sell" : ""}>{level.sell.toLocaleString("en-US")}</span>
-              <span className={buyImbalance ? "imbalance-buy" : ""}>{level.buy.toLocaleString("en-US")}</span>
-            </div>;
-          })}
-        </div>)}
-        <div className="ofp-footprint-axis-spacer" style={{ width: `${AXIS_WIDTH}px` }} />
-      </div>}
+      {/* Pro footprint is rendered within each candle column above. */}
     {/* V2: stats strip + delta histogram now live INSIDE the shared
         scroll container (see above) and each row is a flex row with the
         same layout as the chart: 46px label + N fixed-width candle
