@@ -2971,7 +2971,6 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
 .edge-tv-history-controls button:disabled{opacity:.32;cursor:not-allowed}
 @media(max-width:640px){.edge-tv-history-controls{gap:2px;margin-inline:2px}.edge-tv-history-controls button{width:30px;min-width:30px;height:30px;font-size:20px}}
 
-
 /* ==========================================================================
    EdgeTerminal — Footprint redesign CSS (target screenshot look)
    --------------------------------------------------------------------------
@@ -3214,4 +3213,156 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
 @media (max-width: 520px) {
   .ofp-level { font-size: 9px; }
   .ofp-stats-strip { font-size: 10px; }
+}
+
+/* ==========================================================================
+   V2 FIX — one shared scroll + one candle width (alignment + history)
+   --------------------------------------------------------------------------
+   Root cause of the drift: v1 put the chart in .ofp-chart-wrap with
+   absolutely-positioned bar columns (left: bi/N * 90%), while the stats
+   strip and histogram were separate grids (46px + repeat(N, 1fr)).
+   Same candle order, different geometry — so at some widths/zooms the
+   strip columns landed a few px (and in Raihan's 15m screenshot, a whole
+   column) away from their candles.
+
+   V2 puts chart + strip + histogram inside ONE scroll container
+   (.ofp-scroll > .ofp-scroll-inner) with ONE width and ONE column
+   layout, and every row is a flex row:
+     46px left label/gutter | N candle columns (var(--ofp-candle-width),
+     each with a 2px right margin) | 62px right price-axis column.
+   The pitch is identical in all three rows, so a strip/histogram column
+   sits exactly under its candle at any zoom, width or scroll position.
+   The `!important` flags below are needed because the original
+   globals.css sets the same properties with `!important` (e.g.
+   .ofp-grid{flex:none!important;width:calc(100% - 72px)} and
+   .ofp-bar-column{position:absolute;...}).
+   ========================================================================== */
+
+/* --- Shared scroll container (replaces .ofp-chart-wrap) ------------------ */
+.ofp-scroll {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  margin: 0 20px;
+  cursor: grab;
+  touch-action: none;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #444 #000;
+  scrollbar-width: thin;
+}
+.ofp-scroll.ofp-dragging { cursor: grabbing; }
+.ofp-scroll.ofp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+.ofp-scroll-inner { position: relative; }
+
+/* --- History status bar (outside the scroll area) ------------------------ */
+.ofp-history-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 20px 10px;
+  padding: 7px 10px;
+  border: 1px solid #262626;
+  border-radius: 8px;
+  background: #0a0a0a;
+  color: #999;
+  font-size: 11px;
+}
+.ofp-history-bar b { color: #f2f2f2; }
+.ofp-follow { margin-left: auto; color: #888; }
+.ofp-follow.on { color: #2fd47f; }
+.ofp-history-bar button {
+  border: 1px solid #444;
+  background: #242424;
+  color: #eee;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* --- Chart row: flex [46px gutter | grid | 62px axis] -------------------- */
+.ofp-chart {
+  display: flex !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+.ofp-chart-gutter { flex: none; background: #000; }
+.ofp-grid {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0;
+  height: 100%;
+  overflow: visible !important;
+}
+.ofp-price-axis {
+  position: relative !important;
+  top: auto !important;
+  bottom: auto !important;
+  right: auto !important;
+  flex: none;
+  height: 100%;
+  background: #000;
+  border-left: 1px solid #343434;
+}
+.ofp-price-axis > div { background: #000; }
+
+/* --- Bar columns: flex children, fixed shared width ----------------------- */
+.ofp-bar-column {
+  position: relative !important;
+  top: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  flex: none !important;
+  width: var(--ofp-candle-width, 96px) !important;
+  min-width: 0 !important;
+  height: 100%;
+  margin-right: 2px;
+  /* 1000 bars x 12 rows: skip painting off-screen columns. */
+  content-visibility: auto;
+  contain-intrinsic-size: 96px 480px;
+}
+
+/* --- Stats strip / histogram: flex rows, same pitch as the chart --------- */
+/* (These replace the v1 grid rules above — a flat grid can never share
+   the chart's pitch exactly, because its column-gap also lands after
+   the label and before the spacer. Flex rows use the same margin-right
+   on every candle cell as the chart bars do.) */
+.ofp-stats-strip,
+.ofp-delta-hist {
+  display: block !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+.ofp-stats-strip { margin-top: 10px; }
+.ofp-delta-hist { margin-top: 14px; }
+.ofp-stat-row,
+.ofp-hist-row { display: flex; }
+.ofp-stat-label {
+  flex: none;
+  width: 46px;
+  padding-right: 4px;
+}
+.ofp-stat-cell {
+  flex: none;
+  width: var(--ofp-candle-width, 96px);
+  margin-right: 2px;
+}
+.ofp-stat-spacer,
+.ofp-hist-spacer { flex: none; width: 62px; background: transparent !important; }
+.ofp-hist-col {
+  flex: none;
+  width: var(--ofp-candle-width, 96px);
+  margin-right: 2px;
+}
+.ofp-hist-caption { margin-left: 46px !important; }
+
+@media (max-width: 900px) {
+  .ofp-scroll,
+  .ofp-history-bar { margin-left: 12px; margin-right: 12px; }
+  .ofp-stats-strip,
+  .ofp-delta-hist,
+  .ofp-hist-caption { margin-left: 0 !important; margin-right: 0 !important; }
+  .ofp-hist-caption { margin-left: 46px !important; }
 }
