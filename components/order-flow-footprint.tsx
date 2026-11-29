@@ -28,6 +28,29 @@
  *    existing divergenceForBar() rule fires. The old tiny "Bearish DIV"
  *    text under the candle is gone.
  *
+ * V2 FIX (2026-11-29, after Raihan applied v1 on 15m XAU/USD):
+ *  - ALIGNMENT: chart + stats strip + delta histogram now live inside ONE
+ *    shared horizontal scroll container (.ofp-scroll > .ofp-scroll-inner)
+ *    with ONE candle width (96px at 100% zoom, scaled by zoom) and ONE
+ *    layout: 46px left label/gutter + N candle columns + 62px right
+ *    price-axis column. Every row is a flex row with the same pitch
+ *    (candle width + 2px gap), so a strip/histogram column sits exactly
+ *    under its candle at any zoom, width or scroll position. The old
+ *    absolute-% bar positioning and the separate strip/histogram grids
+ *    are gone — that split is what let the columns drift apart.
+ *  - HISTORY: renders up to HISTORY_BARS = 1000 candles (was 10).
+ *    Scroll / drag left to go back through history, right to the newest.
+ *    The view auto-follows the latest candle only while you are at the
+ *    right edge; scrolling left pauses follow-up, and RESET / "Jump to
+ *    latest" resumes it. Renders whatever the API returns, up to 1000 —
+ *    no bars are invented. If the API returns fewer candles, history is
+ *    limited to what it returns (see README).
+ *  - SIGN BUG: Δ MAX / Δ MIN / Δ now use fmtSigned() — "+" only for
+ *    positive, "-" comes from the number itself. The old code printed
+ *    "+-267" (a literal "+" glued onto a negative number) for Δ MAX
+ *    and showed Δ MIN without any sign ("267" instead of "+267").
+
+ *
  * What did NOT change:
  *  - Data fetching, auth, absorption panel, toolbar, settings, help modal,
  *    PDF export structure, and all data-transparency disclaimers.
@@ -55,6 +78,12 @@ type AbsorptionResponse = { status: string; dataNote?: string; candidateCount?: 
 
 function fmt(n: number, digits = 2) { return n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }); }
 function timeLabel(value: string) { const d = new Date(value); return Number.isNaN(d.getTime()) ? value.slice(-5) : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }); }
+
+// V2 — signed formatting. Never produces "+-": "+" is added only for a
+// positive value; a negative value already carries its own "-".
+// fmtSigned(1087) = "+1,087" · fmtSigned(-267) = "-267" · fmtSigned(0) = "0"
+function fmtSigned(n: number) { const v = Math.round(n); return v > 0 ? `+${v.toLocaleString("en-US")}` : v.toLocaleString("en-US"); }
+function fmtSignedPct(p: number) { return p > 0 ? `+${p.toFixed(2)}%` : `${p.toFixed(2)}%`; }
 
 function getFootprintSymbol(asset: string): "XAU/USD" | "XAG/USD" | "BTC/USD" {
   const normalized = asset.toUpperCase().replace(/[^A-Z]/g, "");
@@ -230,11 +259,12 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
     return () => { alive = false; window.clearInterval(timer); };
   }, [asset]);
 
-  // REDESIGN: 12 rows and only the last 10 candles, so each bid/ask number
-  // gets a fixed-height row and columns are wide enough to read.
+  // V2: 12 rows, and up to HISTORY_BARS candles of history (was 10).
+  // The component renders whatever the API returned, up to this cap —
+  // no bars are invented. See the README for the API-side limit.
   const rows = 12;
-  const VISIBLE_BARS = 10;
-  const bars = useMemo(() => candles.slice(-VISIBLE_BARS).map((c, index) => {
+  const HISTORY_BARS = 1000;
+  const bars = useMemo(() => candles.slice(-HISTORY_BARS).map((c, index) => {
     const span = Math.max(c.high - c.low, 0.01);
     const base = Math.max(1, Math.round(c.volume || 0));
     const closeStrength = Math.min(0.9, Math.max(0.1, (c.close - c.low) / span));
@@ -267,6 +297,54 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
   const range = Math.max(maxPrice - minPrice, 0.1);
   const priceLevels = Array.from({ length: rows }, (_, i) => maxPrice - (range * i / (rows - 1)));
   const lastCandle = current;
+
+  // V2 — ONE shared column layout for chart + strip + histogram.
+  // Every row is: 46px left label/gutter + N candle columns of
+  // `candleWidth` + 2px gap each + 62px right price-axis column.
+  // The same `candleWidth` / `innerWidth` values drive the chart, the
+  // stats strip and the histogram, so the three can never drift apart.
+  // 1000 bars × 12 rows is ~18k DOM nodes: plain text only, no shadows
+  // or filters on levels, and content-visibility on bar columns (CSS)
+  // keeps off-screen painting cheap. See README for the virtualisation
+  // note if this is still too heavy on low-end machines.
+  const LABEL_WIDTH = 46;
+  const AXIS_WIDTH = 62;
+  const GAP = 2;
+  const zoomFactor = Math.max(0.65, Math.min(1.6, zoom / 100));
+  const baseCandleWidth = 96 * zoomFactor;
+  const fillCandleWidth = bars.length > 0 ? (wrapWidth - LABEL_WIDTH - AXIS_WIDTH) / bars.length - GAP : baseCandleWidth;
+  const candleWidth = Math.max(24, Math.round(Math.max(baseCandleWidth, fillCandleWidth)));
+  const innerWidth = bars.length ? LABEL_WIDTH + bars.length * (candleWidth + GAP) + AXIS_WIDTH : Math.max(wrapWidth, 1100);
+
+  // V2 — history scrolling: follow the newest candle only while the user
+  // is at the right edge. Scrolling left pauses follow-up so the view
+  // does not yank back every 5s refresh; RESET / "Jump to latest"
+  // resumes it. First load jumps straight to the newest candle.
+  const [followLatest, setFollowLatest] = useState(true);
+  const followLatestRef = useRef(true);
+  const didInitialScrollRef = useRef(false);
+  const lastCandleTime = candles.length ? candles[candles.length - 1].time : "";
+  const scrollToLatest = () => {
+    const node = chartWrapRef.current;
+    if (!node) return;
+    followLatestRef.current = true;
+    setFollowLatest(true);
+    node.scrollLeft = node.scrollWidth;
+  };
+  useEffect(() => {
+    const node = chartWrapRef.current;
+    if (!node || !bars.length) return;
+    if (!didInitialScrollRef.current) { node.scrollLeft = node.scrollWidth; didInitialScrollRef.current = true; return; }
+    if (followLatestRef.current) node.scrollLeft = node.scrollWidth;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastCandleTime, bars.length]);
+  const onScroll = () => {
+    const node = chartWrapRef.current;
+    if (!node) return;
+    const nearRight = node.scrollWidth - node.scrollLeft - node.clientWidth < 80;
+    followLatestRef.current = nearRight;
+    setFollowLatest(nearRight);
+  };
 
   // Largest |delta| in view — that bar (and its stats cell) is magenta,
   // matching the target screenshot where the most extreme candle stands out.
@@ -346,7 +424,7 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
 
   return <section className={`ofp-shell ${expanded ? "ofp-expanded" : ""}`}>
     {getFootprintSymbol(asset) === "BTC/USD" && <div className="ofp-data-warning" role="status">BTC/USD · Showing BTC-specific broker candles and a candle-volume estimate. No verified BTC aggressor-side trade-print feed is connected, so bid/ask footprint, delta and absorption are estimates—not exchange trade flow.</div>}
-    <div className="ofp-toolbar"><div className="ofp-left-tools"><span className="ofp-symbol">{getFootprintLabel(asset)}</span><span className="ofp-provider-control ofp-provider-fixed" aria-label="Market data provider"><span>DATA</span><b>{marketProvider === "exness" ? "Exness" : "cTrader"}</b></span><button type="button" className={`ofp-chip ofp-mode ${viewMode === "beginner" ? "selected" : ""}`} aria-pressed={viewMode === "beginner"} onClick={() => setViewMode("beginner")}><Activity size={12}/> Candles</button><button type="button" className={`ofp-chip ofp-pro ofp-mode ${viewMode === "pro" ? "selected" : ""}`} aria-pressed={viewMode === "pro"} onClick={() => setViewMode("pro")}>▰ Footprint</button><span className="ofp-chip ofp-time">◷ {updatedAt ? timeLabel(updatedAt) : "LIVE"}</span></div><div className="ofp-right-tools"><button onClick={() => { setZoom(100); if (chartWrapRef.current) chartWrapRef.current.scrollLeft = 0; }}><RotateCcw size={13}/> RESET</button><button aria-label="Zoom out" onClick={() => changeZoom(Math.max(50, zoom - 10))}><ZoomOut size={13}/></button><b>{zoom}%</b><button aria-label="Zoom in" onClick={() => changeZoom(Math.min(200, zoom + 10))}><ZoomIn size={13}/></button><button className={`ofp-signals ${showSignals ? "active" : ""}`} onClick={() => setShowSignals(v => !v)}><Signal size={13}/> Signals</button><button onClick={exportPdf}><Download size={13}/> Export PDF</button><button aria-label="Help" title="Beginner order flow cheat sheet" onClick={() => setShowHelp(true)}><CircleHelp size={15}/></button><button aria-label="Settings" title="Core footprint indicators" aria-expanded={showSettings} className={showSettings ? "ofp-settings-button active" : "ofp-settings-button"} onClick={() => setShowSettings(v => !v)}><Settings size={15}/></button><button aria-label="Toggle full chart" onClick={() => setExpanded(v => !v)}><Expand size={15}/></button></div>
+    <div className="ofp-toolbar"><div className="ofp-left-tools"><span className="ofp-symbol">{getFootprintLabel(asset)}</span><span className="ofp-provider-control ofp-provider-fixed" aria-label="Market data provider"><span>DATA</span><b>{marketProvider === "exness" ? "Exness" : "cTrader"}</b></span><button type="button" className={`ofp-chip ofp-mode ${viewMode === "beginner" ? "selected" : ""}`} aria-pressed={viewMode === "beginner"} onClick={() => setViewMode("beginner")}><Activity size={12}/> Candles</button><button type="button" className={`ofp-chip ofp-pro ofp-mode ${viewMode === "pro" ? "selected" : ""}`} aria-pressed={viewMode === "pro"} onClick={() => setViewMode("pro")}>▰ Footprint</button><span className="ofp-chip ofp-time">◷ {updatedAt ? timeLabel(updatedAt) : "LIVE"}</span></div><div className="ofp-right-tools"><button onClick={() => { setZoom(100); requestAnimationFrame(() => scrollToLatest()); }}><RotateCcw size={13}/> RESET</button><button aria-label="Zoom out" onClick={() => changeZoom(Math.max(50, zoom - 10))}><ZoomOut size={13}/></button><b>{zoom}%</b><button aria-label="Zoom in" onClick={() => changeZoom(Math.min(200, zoom + 10))}><ZoomIn size={13}/></button><button className={`ofp-signals ${showSignals ? "active" : ""}`} onClick={() => setShowSignals(v => !v)}><Signal size={13}/> Signals</button><button onClick={exportPdf}><Download size={13}/> Export PDF</button><button aria-label="Help" title="Beginner order flow cheat sheet" onClick={() => setShowHelp(true)}><CircleHelp size={15}/></button><button aria-label="Settings" title="Core footprint indicators" aria-expanded={showSettings} className={showSettings ? "ofp-settings-button active" : "ofp-settings-button"} onClick={() => setShowSettings(v => !v)}><Settings size={15}/></button><button aria-label="Toggle full chart" onClick={() => setExpanded(v => !v)}><Expand size={15}/></button></div>
       {showSettings && <div className="ofp-settings-menu" role="group" aria-label="Core footprint indicators">
         <strong>CORE FOOTPRINT INDICATORS</strong>
         {([
@@ -384,18 +462,26 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
       <article><label>INSPECT POC</label><strong className="gold">{poc === null ? "—" : "$" + fmt(poc)}</strong><span>Current price proxy</span></article>
     </div>
     {showSignals && <div className="ofp-signalbar"><b className={delta < 0 ? "negative" : "positive"}>↘ {delta < 0 ? "SELLING PRESSURE (EST.)" : "BUYING PRESSURE (EST.)"}</b><span>Volume-at-price estimate</span><strong>{price === null ? "Price unavailable" : "$" + fmt(price)}</strong><small>{status === "live" ? `Source: ${source}` : "Waiting for verified live provider data"}</small></div>}
-    <div ref={chartWrapRef} className="ofp-chart-wrap" onPointerDown={onChartPointerDown} onPointerMove={onChartPointerMove} onPointerUp={onChartPointerUp} onPointerCancel={onChartPointerUp}>
-      <div className="ofp-chart" style={{ width: `${Math.max(wrapWidth, 1100) * zoom / 100}px`, minWidth: `${Math.max(wrapWidth, 1100) * zoom / 100}px`, height: `${480 * zoom / 100}px`, "--ofp-zoom": Math.max(0.65, Math.min(1.6, zoom / 100)) } as React.CSSProperties & { "--ofp-zoom": number }}>
-        <div className="ofp-price-axis">{priceLevels.map((p,i)=><div key={i} style={{ top: `${i/(rows-1)*100}%` }}>${fmt(p)}</div>)}</div>
+    {/* V2 — history status bar: outside the scroll area so it stays visible. */}
+    <div className="ofp-history-bar"><span>Showing <b>{bars.length}</b> candle{bars.length === 1 ? "" : "s"}{candles.length > bars.length ? ` · ${candles.length} loaded` : ""} · up to {HISTORY_BARS} · scroll / drag left for older history</span><span className={followLatest ? "ofp-follow on" : "ofp-follow"}>{followLatest ? "Following latest" : "Paused — you scrolled into history"}</span>{!followLatest && <button type="button" onClick={scrollToLatest}>Jump to latest →</button>}</div>
+    {/* V2 — ONE shared scroll container for chart + strip + histogram.
+        One inner width, one candle width, one 46px left gutter and one
+        62px right axis column, so every strip/histogram column sits
+        exactly under its candle at any zoom or scroll position. */}
+    <div ref={chartWrapRef} className="ofp-scroll" onScroll={onScroll} onPointerDown={onChartPointerDown} onPointerMove={onChartPointerMove} onPointerUp={onChartPointerUp} onPointerCancel={onChartPointerUp}>
+      <div className="ofp-scroll-inner" style={{ width: `${innerWidth}px`, "--ofp-candle-width": `${candleWidth}px` } as React.CSSProperties & { "--ofp-candle-width": string }}>
+      <div className="ofp-chart" style={{ height: `${480 * zoom / 100}px`, "--ofp-zoom": zoomFactor } as React.CSSProperties & { "--ofp-zoom": number }}>
+        <div className="ofp-chart-gutter" style={{ width: `${LABEL_WIDTH}px` }} />
         <div className="ofp-grid">{priceLevels.map((p,i)=><div key={i} className="ofp-gridline" style={{ top: `${i/(rows-1)*100}%` }} />)}
           {bars.length ? bars.map((bar, bi) => {
-            const plotWidth = 90;
             const candleTop = Math.max(0, (maxPrice - bar.high) / range * 100);
             const candleHeight = Math.max(2, (bar.high - bar.low) / range * 100);
             const bodyTop = (maxPrice - Math.max(bar.open, bar.close)) / range * 100;
             const bodyHeight = Math.max(1.1, Math.abs(bar.close - bar.open) / range * 100);
             const bullish = bar.close >= bar.open;
-            return <div className="ofp-bar-column" key={`${bar.time}-${bi}`} style={{ left: `${bi / Math.max(1,bars.length) * plotWidth}%`, width: `${plotWidth / bars.length * 0.86}%` }}>
+            // V2: flex child, fixed width from the shared candleWidth —
+            // no more absolute left % (that is what drifted from the strip).
+            return <div className="ofp-bar-column" key={`${bar.time}-${bi}`}>
               {viewMode === "beginner" ? <>
                 <div className="ofp-candle-wick ofp-beginner-wick" style={{ top: `${candleTop}%`, height: `${candleHeight}%`, background: bullish ? "#20ad65" : "#e14c53" }} />
                 <div className={`ofp-beginner-body ${bullish ? "up" : "down"}`} style={{ top: `${bodyTop}%`, height: `${bodyHeight}%` }} />
@@ -426,40 +512,46 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
             </div>;
           }) : <div className="ofp-empty">{status === "loading" ? "Loading market candles…" : "No verified live candles available. Check the market-data provider configuration."}</div>}
         </div>
+        {/* V2: price axis is a flex sibling inside the chart (sticky-width
+            column, same 62px as the strip/histogram spacer), not an
+            absolutely-positioned overlay — so it can never cover a candle. */}
+        <div className="ofp-price-axis" style={{ width: `${AXIS_WIDTH}px` }}>{priceLevels.map((p,i)=><div key={i} style={{ top: `${i/(rows-1)*100}%` }}>${fmt(p)}</div>)}</div>
       </div>
-    </div>
-    {/* REDESIGN: stats strip + delta histogram, as in the target screenshot.
-        Columns are in the same order as the footprint candles above.
-        Rows: total volume / delta / largest positive level-delta /
-        largest negative level-delta / delta %. Magenta = largest |delta|. */}
+    {/* V2: stats strip + delta histogram now live INSIDE the shared
+        scroll container (see above) and each row is a flex row with the
+        same layout as the chart: 46px label + N fixed-width candle
+        columns + 62px spacer. Same candleWidth, same pitch — a column
+        cannot drift away from its candle.
+        Rows: total volume / delta / largest level-delta /
+        smallest level-delta / delta %. Magenta = largest |delta|.
+        V2 sign fix: fmtSigned() — never "+-", and Δ MIN shows "+267"
+        when every level delta is positive. */}
     {bars.length > 0 && <>
-      <div className="ofp-stats-strip" style={{ gridTemplateColumns: `46px repeat(${bars.length}, minmax(0, 1fr))` }}>
-        <span className="ofp-stat-label">VOL</span>
-        {bars.map((bar, bi) => <span key={`v-${bi}`} className="ofp-stat-cell ofp-stat-vol">{indicators.totalCandleVolume ? (bar.totalBuy + bar.totalSell).toLocaleString("en-US") : "—"}</span>)}
-        <span className="ofp-stat-label">Δ</span>
-        {bars.map((bar, bi) => <span key={`d-${bi}`} className={`ofp-stat-cell ofp-stat-delta ${bar.delta < 0 ? "negative" : "positive"} ${isExtremeDelta(bar) ? "ofp-stat-extreme" : ""}`}>{indicators.candleDelta ? `${bar.delta > 0 ? "+" : ""}${bar.delta.toLocaleString("en-US")}` : "—"}</span>)}
-        <span className="ofp-stat-label">Δ MAX</span>
-        {bars.map((bar, bi) => <span key={`mx-${bi}`} className="ofp-stat-cell ofp-stat-max">+{bar.maxLevelDelta.toLocaleString("en-US")}</span>)}
-        <span className="ofp-stat-label">Δ MIN</span>
-        {bars.map((bar, bi) => <span key={`mn-${bi}`} className="ofp-stat-cell ofp-stat-min">{bar.minLevelDelta.toLocaleString("en-US")}</span>)}
-        <span className="ofp-stat-label">Δ %</span>
-        {bars.map((bar, bi) => <span key={`p-${bi}`} className={`ofp-stat-cell ofp-stat-pct ${bar.deltaPct < 0 ? "negative" : "positive"}`}>{bar.deltaPct > 0 ? "+" : ""}{bar.deltaPct.toFixed(2)}%</span>)}
+      <div className="ofp-stats-strip">
+        <div className="ofp-stat-row"><span className="ofp-stat-label">VOL</span>{bars.map((bar, bi) => <span key={`v-${bi}`} className="ofp-stat-cell ofp-stat-vol">{indicators.totalCandleVolume ? (bar.totalBuy + bar.totalSell).toLocaleString("en-US") : "—"}</span>)}<span className="ofp-stat-spacer" /></div>
+        <div className="ofp-stat-row"><span className="ofp-stat-label">Δ</span>{bars.map((bar, bi) => <span key={`d-${bi}`} className={`ofp-stat-cell ofp-stat-delta ${bar.delta < 0 ? "negative" : "positive"} ${isExtremeDelta(bar) ? "ofp-stat-extreme" : ""}`}>{indicators.candleDelta ? fmtSigned(bar.delta) : "—"}</span>)}<span className="ofp-stat-spacer" /></div>
+        <div className="ofp-stat-row"><span className="ofp-stat-label">Δ MAX</span>{bars.map((bar, bi) => <span key={`mx-${bi}`} className="ofp-stat-cell ofp-stat-max">{fmtSigned(bar.maxLevelDelta)}</span>)}<span className="ofp-stat-spacer" /></div>
+        <div className="ofp-stat-row"><span className="ofp-stat-label">Δ MIN</span>{bars.map((bar, bi) => <span key={`mn-${bi}`} className="ofp-stat-cell ofp-stat-min">{fmtSigned(bar.minLevelDelta)}</span>)}<span className="ofp-stat-spacer" /></div>
+        <div className="ofp-stat-row"><span className="ofp-stat-label">Δ %</span>{bars.map((bar, bi) => <span key={`p-${bi}`} className={`ofp-stat-cell ofp-stat-pct ${bar.deltaPct < 0 ? "negative" : "positive"}`}>{fmtSignedPct(bar.deltaPct)}</span>)}<span className="ofp-stat-spacer" /></div>
       </div>
-      <div className="ofp-delta-hist" style={{ gridTemplateColumns: `46px repeat(${bars.length}, minmax(0, 1fr))` }}>
-        <span className="ofp-stat-label">Δ HIST</span>
+      <div className="ofp-delta-hist">
+        <div className="ofp-hist-row"><span className="ofp-stat-label">Δ HIST</span>
         {bars.map((bar, bi) => {
           const divergence = indicators.deltaDivergence ? divergenceForBar(bi) : null;
           const barH = Math.max(4, Math.abs(bar.delta) / maxAbsDelta * 100);
           const wickH = Math.max(2, (bar.maxLevelDelta - bar.minLevelDelta) / maxLevelDeltaRange * 100);
           const wickBottom = Math.max(0, (barH - wickH) / 2);
-          return <div key={`h-${bi}`} className="ofp-hist-col" title={`${bar.time} · Vol ${(bar.totalBuy + bar.totalSell).toLocaleString("en-US")} · Δ ${bar.delta > 0 ? "+" : ""}${bar.delta}${divergence ? ` · ${divergence}` : ""}`}>
+          return <div key={`h-${bi}`} className="ofp-hist-col" title={`${bar.time} · Vol ${(bar.totalBuy + bar.totalSell).toLocaleString("en-US")} · Δ ${fmtSigned(bar.delta)}${divergence ? ` · ${divergence}` : ""}`}>
             {divergence && <span className={`ofp-div-dot ${divergence === "Bullish DIV" ? "below" : "above"}`} title={`${divergence}: price extreme is not confirmed by estimated delta`}>●</span>}
             <span className="ofp-hist-wick" style={{ height: `${wickH}%`, bottom: `${wickBottom}%` }} />
             <div className={`ofp-hist-bar ${bar.delta >= 0 ? "up" : "down"} ${isExtremeDelta(bar) ? "extreme" : ""}`} style={{ height: `${barH}%` }} />
           </div>;
         })}
+        <span className="ofp-hist-spacer" /></div>
       </div>
       <p className="ofp-hist-caption">Δ histogram · magenta bar = largest |Δ| in view · <span className="ofp-div-dot-inline">●</span> = delta divergence (estimated) · All bid/ask, delta and POC values are candle-derived estimates, not exchange trade prints.</p>
+      </div>
+    </div>
     </>}
     <section className="ofp-absorption-panel" aria-label="Absorption candidates">
       <div className="ofp-absorption-heading"><div><span>TRADE-PRINT ANALYTICS</span><h3>Absorption Candidates</h3></div><b>{absorptionStatus === "loading" ? "LOADING" : absorptionStatus === "error" ? "UNAVAILABLE" : `${absorptionCandidates.length} FOUND`}</b></div>
