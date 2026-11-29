@@ -508,7 +508,7 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
         exactly under its candle at any zoom or scroll position. */}
     <div ref={chartWrapRef} className="ofp-scroll" onScroll={onScroll} onPointerDown={onChartPointerDown} onPointerMove={onChartPointerMove} onPointerUp={onChartPointerUp} onPointerCancel={onChartPointerUp}>
       <div className="ofp-scroll-inner" style={{ width: `${innerWidth}px`, "--ofp-candle-width": `${candleWidth}px` } as React.CSSProperties & { "--ofp-candle-width": string }}>
-      <div className="ofp-chart" style={{ height: `${480 * zoom / 100}px`, "--ofp-zoom": zoomFactor } as React.CSSProperties & { "--ofp-zoom": number }}>
+      <div className="ofp-chart" style={{ height: `${600 * zoom / 100}px`, "--ofp-zoom": zoomFactor } as React.CSSProperties & { "--ofp-zoom": number }}>
         <div className="ofp-chart-gutter" style={{ width: `${LABEL_WIDTH}px` }} />
         <div className="ofp-grid">{priceLevels.map((p,i)=><div key={i} className="ofp-gridline" style={{ top: `${i/(rows-1)*100}%` }} />)}
           {bars.length ? bars.map((bar, bi) => {
@@ -517,17 +517,23 @@ export default function OrderFlowFootprint({ asset = "XAU/USD", interval = "5min
             const bodyTop = (maxPrice - Math.max(bar.open, bar.close)) / range * 100;
             const bodyHeight = Math.max(0.35, Math.abs(bar.close - bar.open) / range * 100);
             const bullish = bar.close >= bar.open;
-            const chartHeightPx = 480 * zoom / 100;
+            const chartHeightPx = 600 * zoom / 100;
             const candleTopPx = (maxPrice - bar.high) / range * chartHeightPx;
             const candleRangePx = Math.max(1, (bar.high - bar.low) / range * chartHeightPx);
             // A narrow candle cannot physically fit 12 readable text rows.
             // Aggregate adjacent modelled price rows until each displayed row
-            // has ~16px of vertical room. All 12 source rows are retained in
+            // has ~22px of vertical room (min 3 rows / 66px). All 12 source rows are retained in
             // the aggregation and in the row tooltip; totals and POC survive.
-            const minFootprintRowPx = 16;
-            const displayRowCount = Math.max(1, Math.min(rows, Math.floor(candleRangePx / minFootprintRowPx)));
-            const footprintHeightPx = Math.max(candleRangePx, displayRowCount * minFootprintRowPx);
-            const footprintTopPx = candleTopPx - (footprintHeightPx - candleRangePx) / 2;
+            const minFootprintRowPx = 22;
+            // V2 readability: at least 3 rows of 22px (66px min height) even
+            // for a $2-10 candle, so short candles never collapse to a single
+            // 16px row. The footprint is centred on the candle's true range
+            // and clamped inside the chart; it therefore extends beyond the
+            // candle's high-low on very short candles — readability over
+            // exact price placement for those rows.
+            const displayRowCount = Math.max(3, Math.min(rows, Math.floor(candleRangePx / minFootprintRowPx)));
+            const footprintHeightPx = Math.max(candleRangePx, displayRowCount * minFootprintRowPx, 66);
+            const footprintTopPx = Math.max(0, Math.min(chartHeightPx - footprintHeightPx, candleTopPx - (footprintHeightPx - candleRangePx) / 2));
             const displayLevels = Array.from({ length: displayRowCount }, (_, groupIndex) => {
               const from = Math.floor(groupIndex * rows / displayRowCount);
               const to = Math.max(from + 1, Math.floor((groupIndex + 1) * rows / displayRowCount));

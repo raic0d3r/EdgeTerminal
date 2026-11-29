@@ -1355,7 +1355,7 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
 @media(max-width:520px){.ofp-right-tools button:nth-child(1),.ofp-right-tools button:nth-child(2),.ofp-right-tools button:nth-child(4),.ofp-right-tools button:nth-last-child(2){display:none}.ofp-chart{height:370px}.ofp-metrics strong{font-size:15px}.ofp-signalbar>strong{margin-left:0}.ofp-signalbar>small{width:100%}.ofp-level{font-size:8px}}
 
 /* Footprint candle layout refinement: separate candles with price-range-scaled ladders */
-.ofp-chart{height:480px;min-width:1100px;padding-right:72px}
+.ofp-chart{height:600px;min-width:1100px;padding-right:72px}
 .ofp-grid{overflow:hidden}
 .ofp-bar-column{min-width:0}
 .ofp-footprint-levels{display:flex;flex-direction:column;justify-content:space-evenly;gap:0;padding:0;overflow:hidden;border-left:1px solid rgba(255,255,255,.08);border-right:1px solid rgba(255,255,255,.08)}
@@ -1416,7 +1416,7 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
 .ofp-level.poc-level span{filter:saturate(1.15)}
 
 /* Keep footprint proportions consistent at every zoom level: cell text, row stats, and chart height scale together. */
-.ofp-chart{height:calc(480px * var(--ofp-zoom, 1))!important}
+.ofp-chart{height:calc(600px * var(--ofp-zoom, 1))!important}
 .ofp-level{font-size:calc(9px * var(--ofp-zoom, 1))!important;line-height:1.15}
 .ofp-level span{font-size:inherit!important}
 .ofp-bar-stats{font-size:calc(9px * var(--ofp-zoom, 1))!important;gap:calc(2px * var(--ofp-zoom, 1))}
@@ -3011,7 +3011,7 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
 .ofp-metrics article { border-color: #262626; background: #0d0d0d; }
 
 /* --- Chart canvas: pure black, subtle gridlines -------------------------- */
-.ofp-chart { background: #000000; height: 480px; }
+.ofp-chart { background: #000000; height: 600px; }
 .ofp-grid { background: #000000; }
 .ofp-gridline { border-top-color: #1c1c1c !important; }
 .ofp-price-axis > div { background: #000000; color: #9a9a9a; }
@@ -3200,7 +3200,7 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
 .ofp-legend i.poc { background: #4a4a4a !important; border: 1px solid #6a6a6a; }
 
 /* --- Zoom scaling (kept from the original; 12 rows need the same rule) --- */
-.ofp-chart { height: calc(480px * var(--ofp-zoom, 1)) !important; }
+.ofp-chart { height: calc(600px * var(--ofp-zoom, 1)) !important; }
 .ofp-level { font-size: calc(11px * var(--ofp-zoom, 1)) !important; }
 .ofp-level span { font-size: inherit !important; }
 
@@ -3321,7 +3321,7 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
   margin-right: 2px;
   /* 1000 bars x 12 rows: skip painting off-screen columns. */
   content-visibility: auto;
-  contain-intrinsic-size: 96px 480px;
+  contain-intrinsic-size: 96px 600px;
 }
 
 /* --- Stats strip / histogram: flex rows, same pitch as the chart --------- */
