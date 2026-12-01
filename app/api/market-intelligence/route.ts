@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { GET as getMarketData } from "../market/route";
 import { requireFeatureAccess } from "@/lib/server/require-feature-access";
 import { enforceIpRateLimit, enforceRateLimit } from "@/lib/server/rate-limit";
 import { buildMarketForecast } from "@/lib/market-intelligence/engine";
@@ -84,30 +85,19 @@ export async function GET(request: NextRequest) {
 
     const loadCandles = async (interval: string, marketSymbol: "XAU/USD" | "XAG/USD" | "BTC/USD" = symbol, historyBars = 500) => {
       const sourceInterval = interval === "10min" ? "5min" : interval === "1week" || interval === "1month" ? "1day" : interval;
-      const marketUrl = new URL("/api/market", request.url);
+      // Invoke the market route handler in-process instead of making an HTTP
+      // request back to this application's own public origin. Self-fetches can
+      // fail on hosts that do not allow outbound requests to their own domain
+      // (DNS, TLS, proxy, firewall, or serverless networking restrictions).
+      // The same authenticated request headers are forwarded to preserve the
+      // existing cTrader/Exness session checks.
+      const marketUrl = new URL("http://edge-terminal.internal/api/market");
       marketUrl.searchParams.set("symbol", marketSymbol);
       marketUrl.searchParams.set("interval", sourceInterval);
       marketUrl.searchParams.set("provider", broker);
       marketUrl.searchParams.set("historyBars", String(historyBars));
-      let response: Response | null = null;
-      let lastFetchError: unknown = null;
-      // A short retry helps transient platform/network failures without
-      // fabricating data or switching to another broker.
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try {
-          response = await fetch(marketUrl, {
-            headers, cache: "no-store", signal: AbortSignal.timeout(45_000),
-          });
-          break;
-        } catch (error) {
-          lastFetchError = error;
-          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700));
-        }
-      }
-      if (!response) {
-        const detail = lastFetchError instanceof Error ? lastFetchError.message : String(lastFetchError || "unknown network error");
-        throw new Error(`Could not reach the internal /api/market endpoint for ${marketSymbol} ${interval}: ${detail}. Verify that the deployed app can make server-side requests to its own public origin.`);
-      }
+      const marketRequest = new NextRequest(marketUrl, { method: "GET", headers });
+      const response = await getMarketData(marketRequest);
       const body = await response.json().catch(() => null);
       if (!response.ok || !body?.data || !Array.isArray(body.data.candles)) {
         throw new Error(body?.error || `The broker did not return ${interval} historical candles (HTTP ${response.status}).`);
