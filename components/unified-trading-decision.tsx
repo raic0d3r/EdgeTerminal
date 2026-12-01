@@ -171,7 +171,7 @@ export default function UnifiedTradingDecision({ asset, interval, broker }: { as
   },[forecast,context,fedPolicy]);
 
   const model = useMemo(() => {
-    if (!forecast) return { decision:"WAIT" as Direction, rows:[] as EvidenceRow[], reasons:[] as string[], conflicts:[] as string[], agreement:0, opposition:0, unifiedBias };
+    if (!forecast) return { decision:"WAIT" as Direction, rows:[] as EvidenceRow[], reasons:[] as string[], conflicts:[] as string[], agreement:0, opposition:0, alignmentBase:"WAIT" as Direction, unifiedBias };
     const base = forecast.action;
     const htfSignal = trendSignal(forecast.structure.higherTimeframeTrend);
     const structureSignal = trendSignal(forecast.structure.trend);
@@ -215,8 +215,14 @@ export default function UnifiedTradingDecision({ asset, interval, broker }: { as
     rows.push({module:"Dynamic risk plan",signal:forecast.riskPlan.status.toUpperCase(),detail:`Entry ${formatPrice(forecast.riskPlan.entry,asset==="BTC/USD"?2:asset==="XAU/USD"?2:3)} · SL ${formatPrice(forecast.riskPlan.stop,asset==="BTC/USD"?2:asset==="XAU/USD"?2:3)} · Targets ${forecast.riskPlan.targets.map(x=>formatPrice(x,asset==="BTC/USD"?2:asset==="XAU/USD"?2:3)).join(" / ")||"—"}`,state:forecast.riskPlan.status==="active"?"support":forecast.riskPlan.status==="conditional"?"neutral":"missing"});
 
     const directionalRows = rows.filter(r=>r.signal==="BUY"||r.signal==="SELL");
-    const agreement = directionalRows.filter(r=>r.signal===base&&base!=="WAIT").length;
-    const opposition = directionalRows.filter(r=>r.signal!==base&&base!=="WAIT").length;
+    // Alignment was always 0/0 when the selected-timeframe setup was WAIT,
+    // because agreement was measured against `base` only. That hid real
+    // disagreement (e.g. 5 SELL vs 2 BUY) behind "0 directional
+    // disagreements". When there is no directional setup, measure against
+    // the weighted-bias direction instead. Decision logic is unchanged.
+    const alignmentBase = base !== "WAIT" ? base : compositeSignal;
+    const agreement = directionalRows.filter(r=>r.signal===alignmentBase&&alignmentBase!=="WAIT").length;
+    const opposition = directionalRows.filter(r=>r.signal!==alignmentBase&&alignmentBase!=="WAIT").length;
     const conflicts = rows.filter(r=>r.state==="oppose").map(r=>`${r.module} points ${r.signal}, against the selected ${base} bias.`);
     const reasons = [...forecast.confirmation.rationale,...forecast.structure.explanation,...forecast.uncertainty];
     const entryConfirmed = Boolean(entry?.confirmed && entry.direction===base);
@@ -227,7 +233,7 @@ export default function UnifiedTradingDecision({ asset, interval, broker }: { as
     if (!entryConfirmed) conflicts.push("Lower-timeframe entry confirmation is not present; the engine remains WAIT.");
     if (base==="WAIT") conflicts.push("The selected-timeframe Market Intelligence engine has not confirmed a directional setup.");
     if (compositeConflict) conflicts.push(`The weighted market bias is ${unifiedBias.bias}, opposing the selected-timeframe ${base} setup; final decision is WAIT.`);
-    return {decision,rows,reasons,conflicts,agreement,opposition,unifiedBias};
+    return {decision,rows,reasons,conflicts,agreement,opposition,alignmentBase,unifiedBias};
   },[forecast,liquidity,flow,entry,context,asset,selected,higher,interval,unifiedBias]);
 
   useEffect(() => {
@@ -244,7 +250,7 @@ export default function UnifiedTradingDecision({ asset, interval, broker }: { as
   return <section className="utde-panel" aria-label="Unified Trading Decision Engine">
     <div className="utde-head"><div><span className="utde-kicker"><Activity size={13}/> EDGE TERMINAL · UNIFIED DECISION</span><h2>Unified Trading Decision Engine</h2><p>{asset} · Selected: {interval} · Context: {higher} · Entry check: {lowerLabel} · {broker.toUpperCase()}</p></div><div className="utde-head-actions"><button type="button" className="utde-refresh" onClick={()=>setRefreshKey(v=>v+1)} disabled={loading} aria-label="Refresh unified decision"><RefreshCw size={14}/></button><span className={`utde-badge ${decision.toLowerCase()}`}>{loading?"ANALYSING":decision}</span></div></div>
     {error ? <div className="utde-data-note"><AlertTriangle size={14}/>{error} No directional signal is generated without source data.</div> : <>
-      <div className="utde-summary"><div><small>FINAL DECISION</small><strong className={decision.toLowerCase()}>{loading?"—":decision}</strong><span>{decision==="WAIT"?"Setup or entry confirmation incomplete":"Selected-timeframe setup and lower-timeframe entry confirmed"}</span></div><div><small>WEIGHTED MARKET BIAS</small><strong>{model.unifiedBias.score==null?"—":`${model.unifiedBias.score}/100`}</strong><span>{model.unifiedBias.bias} · {model.unifiedBias.confidence}% source coverage</span></div><div><small>MODULE ALIGNMENT</small><strong>{model.agreement} / {model.agreement+model.opposition}</strong><span>{model.opposition} directional disagreements · neutral/missing excluded</span></div></div>
+      <div className="utde-summary"><div><small>FINAL DECISION</small><strong className={decision.toLowerCase()}>{loading?"—":decision}</strong><span>{decision==="WAIT"?"Setup or entry confirmation incomplete":"Selected-timeframe setup and lower-timeframe entry confirmed"}</span></div><div><small>WEIGHTED MARKET BIAS</small><strong>{model.unifiedBias.score==null?"—":`${model.unifiedBias.score}/100`}</strong><span>{model.unifiedBias.bias} · {model.unifiedBias.confidence}% source coverage</span></div><div><small>MODULE ALIGNMENT</small><strong>{model.agreement} / {model.agreement+model.opposition}</strong><span>{model.opposition} directional disagreements{model.alignmentBase!=="WAIT"?` vs ${model.alignmentBase} bias`:""} · neutral/missing excluded</span></div></div>
       <div className="utde-section-title">MODULE CONTRIBUTIONS · LIVE DATA ONLY</div>
       <div className="utde-module-grid">{model.rows.map(row=><article className={`utde-module utde-${row.state}`} key={row.module}><div><b>{row.module}</b><strong className={row.signal === "BUY" ? "utde-signal-buy" : row.signal === "SELL" ? "utde-signal-sell" : ""}>{row.signal}</strong></div><p>{row.detail}</p></article>)}</div>
       <div className="utde-section-title">WHY THIS DECISION?</div>

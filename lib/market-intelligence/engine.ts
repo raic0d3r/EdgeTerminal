@@ -893,12 +893,21 @@ export function buildMarketForecast(input: {
   const sweptLow = priorLow != null && last.low < priorLow && last.close > priorLow;
   const sweep: MarketForecast["liquidity"]["sweep"] = sweptHigh ? "buy-side" : sweptLow ? "sell-side" : "none";
 
-  const zones: MarketForecast["zones"] = [];
+  const zoneCandidates: MarketForecast["zones"] = [];
   for (const pivot of [...pivots].slice(-12).reverse()) {
     const c = candles[pivot.index];
     const type = pivot.kind === "low" ? "demand" : "supply";
     const zone = { type, low: c.low, high: c.high, distancePercent: Number((Math.abs(last.close - (c.low + c.high) / 2) / last.close * 100).toFixed(3)) } as const;
-    if (zones.filter((z) => z.type === type).length < 3 && !zones.some((z) => z.type === type && Math.abs(z.low - zone.low) / last.close < 0.0015)) zones.push(zone);
+    if (zoneCandidates.filter((z) => z.type === type).length < 3 && !zoneCandidates.some((z) => z.type === type && Math.abs(z.low - zone.low) / last.close < 0.0015)) zoneCandidates.push(zone);
+  }
+  // Demand and supply zones were never checked against each other, so price
+  // could sit inside both at once (e.g. demand 3597.21-3606.13 overlapping
+  // supply 3605.91-3613.64). Keep the nearest zones first and drop any zone
+  // that overlaps an already-kept zone of either type.
+  zoneCandidates.sort((a, b) => a.distancePercent - b.distancePercent);
+  const zones: MarketForecast["zones"] = [];
+  for (const zone of zoneCandidates) {
+    if (!zones.some((z) => zone.low < z.high && z.low < zone.high)) zones.push(zone);
   }
   zones.sort((a, b) => a.distancePercent - b.distancePercent);
 
