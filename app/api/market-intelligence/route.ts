@@ -41,6 +41,20 @@ function aggregateCandles(candles: MarketCandle[], interval: "10min" | "1week" |
   }));
 }
 
+async function mapWithConcurrency<T, R>(items: T[], concurrency: number, worker: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= items.length) return;
+      results[index] = await worker(items[index]);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
 export async function GET(request: NextRequest) {
   const limited = await enforceIpRateLimit(request, "market-intelligence", 20, 60);
   if (limited) return limited;
@@ -75,10 +89,28 @@ export async function GET(request: NextRequest) {
       marketUrl.searchParams.set("interval", sourceInterval);
       marketUrl.searchParams.set("provider", broker);
       marketUrl.searchParams.set("historyBars", String(historyBars));
-      const response = await fetch(marketUrl, { headers, cache: "no-store", signal: AbortSignal.timeout(45_000) });
-      const body = await response.json();
+      let response: Response | null = null;
+      let lastFetchError: unknown = null;
+      // A short retry helps transient platform/network failures without
+      // fabricating data or switching to another broker.
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          response = await fetch(marketUrl, {
+            headers, cache: "no-store", signal: AbortSignal.timeout(45_000),
+          });
+          break;
+        } catch (error) {
+          lastFetchError = error;
+          if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700));
+        }
+      }
+      if (!response) {
+        const detail = lastFetchError instanceof Error ? lastFetchError.message : String(lastFetchError || "unknown network error");
+        throw new Error(`Could not reach the internal /api/market endpoint for ${marketSymbol} ${interval}: ${detail}. Verify that the deployed app can make server-side requests to its own public origin.`);
+      }
+      const body = await response.json().catch(() => null);
       if (!response.ok || !body?.data || !Array.isArray(body.data.candles)) {
-        throw new Error(body?.error || `The broker did not return ${interval} historical candles.`);
+        throw new Error(body?.error || `The broker did not return ${interval} historical candles (HTTP ${response.status}).`);
       }
       let candles: MarketCandle[] = body.data.candles.map((c: Record<string, unknown>) => ({
         time: String(c.time || ""),
@@ -96,11 +128,23 @@ export async function GET(request: NextRequest) {
     const higherTimeframe = higherTimeframeByInterval[timeframe];
     const intervals = ["5min", "15min", "1h", "4h", "1day", "1week", "1month"];
     const comparisonSymbol = symbol === "XAU/USD" ? "XAG/USD" : "XAU/USD";
-    const [primary, comparisonResult, ...mtfResults] = await Promise.all([
-      loadCandles(timeframe, symbol, 2500),
-      loadCandles(timeframe, comparisonSymbol, 500).catch(() => null),
-      ...intervals.map((tf) => tf === timeframe ? Promise.resolve(null) : loadCandles(tf).catch(() => null)),
-    ]);
+    // Load the primary series first. Then cap supplementary requests so a
+    // single analysis does not open a burst of broker sessions at once.
+    const primary = await loadCandles(timeframe, symbol, 2500);
+    const optionalJobs = [
+      { key: "comparison", run: () => loadCandles(timeframe, comparisonSymbol, 500) },
+      ...intervals.filter(tf => tf !== timeframe).map(tf => ({ key: tf, run: () => loadCandles(tf) })),
+    ];
+    const optionalResults = await mapWithConcurrency(optionalJobs, 2, async job => {
+      try { return { key: job.key, result: await job.run() }; }
+      catch (error) {
+        console.warn(`[Market Intelligence] Optional ${job.key} candles unavailable:`, error);
+        return { key: job.key, result: null };
+      }
+    });
+    const optionalByKey = new Map(optionalResults.map(item => [item.key, item.result]));
+    const comparisonResult = optionalByKey.get("comparison") || null;
+    const mtfResults = intervals.map(tf => tf === timeframe ? null : optionalByKey.get(tf) || null);
     const multiTimeframeCandles: Record<string, MarketCandle[]> = {};
     intervals.forEach((tf, index) => {
       const result = tf === timeframe ? primary : mtfResults[index];

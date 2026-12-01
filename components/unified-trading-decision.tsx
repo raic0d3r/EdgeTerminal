@@ -88,16 +88,29 @@ export default function UnifiedTradingDecision({ asset, interval, broker }: { as
       const token = await user.getIdToken();
       const query = new URLSearchParams({ symbol:asset, interval:selected, provider:broker });
       const lowerQuery = new URLSearchParams({ symbol:asset, interval:lower, provider:broker, purpose:"analysis" });
+      // The primary forecast is required. Entry, order-flow and macro/context
+      // feeds are supplementary and must not cancel a valid primary response.
+      const miPromise = fetch(`/api/market-intelligence?${query}`, {
+        headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+      });
+      const lowerPromise = fetchMarketData(`/api/market?${lowerQuery.toString()}`, { cache: "no-store" })
+        .catch(error => { console.error("[Unified Decision] Entry-timeframe request failed:", error); return null; });
+      const flowPromise = asset === "BTC/USD" ? Promise.resolve(null) : fetch(
+        `/api/orderflow/absorption?instrument=${asset === "XAU/USD" ? "GC" : "SI"}`,
+        { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
+      ).catch(error => { console.warn("[Unified Decision] Order-flow request failed:", error); return null; });
+      const contextPromise = fetch(`/api/market-context?asset=${encodeURIComponent(asset)}`, { cache: "no-store" })
+        .catch(error => { console.warn("[Unified Decision] Market-context request failed:", error); return null; });
+      const fedPromise = fetch("/api/fed-intelligence", { cache: "no-store" })
+        .catch(error => { console.warn("[Unified Decision] Fed-intelligence request failed:", error); return null; });
       const [miResponse, lowerResponse, flowResponse, contextResponse, fedPolicyResponse] = await Promise.all([
-        fetch(`/api/market-intelligence?${query}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"}),
-        fetchMarketData(`/api/market?${lowerQuery.toString()}`,{cache:"no-store"}),
-        (asset === "BTC/USD" ? Promise.resolve(null) : fetch(`/api/orderflow/absorption?instrument=${asset === "XAU/USD" ? "GC" : "SI"}`,{headers:{Authorization:`Bearer ${token}`},cache:"no-store"}).catch(()=>null)),
-        fetch(`/api/market-context?asset=${encodeURIComponent(asset)}`,{cache:"no-store"}).catch(()=>null),
-        fetch("/api/fed-intelligence",{cache:"no-store"}).catch(()=>null),
+        miPromise, lowerPromise, flowPromise, contextPromise, fedPromise,
       ]);
-      const miBody = await miResponse.json();
-      if (!miResponse.ok || !miBody?.forecast) throw new Error(miBody?.error || `Market Intelligence unavailable (${miResponse.status}).`);
-      const lowerBody = await lowerResponse.json();
+      const miBody = await miResponse.json().catch(() => null);
+      if (!miResponse.ok || !miBody?.forecast) {
+        throw new Error(miBody?.error || `Market Intelligence unavailable (${miResponse.status}). Check the server logs for /api/market-intelligence.`);
+      }
+      const lowerBody = lowerResponse?.ok ? await lowerResponse.json().catch(() => null) : null;
       const lowerCandles = Array.isArray(lowerBody?.data?.candles) ? lowerBody.data.candles : [];
       let flowBody: FlowData | null = null;
       if (flowResponse?.ok) flowBody = await flowResponse.json();

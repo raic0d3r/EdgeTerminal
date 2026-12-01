@@ -1,0 +1,20 @@
+Unified Trading Decision Engine - update notes
+
+Changes in this package:
+1. Supplementary entry-timeframe, order-flow, market-context and Fed requests no longer cancel a successful primary forecast when one optional request fails.
+2. The UI now handles invalid/empty JSON responses safely and logs which supplementary request failed.
+3. Market Intelligence retries transient internal /api/market network failures once and reports a more specific diagnostic if the server cannot reach its own market-data endpoint.
+4. Market Intelligence loads its optional comparison and multi-timeframe series with a concurrency limit of two, rather than launching all broker requests at once. The selected timeframe remains required; optional timeframe failures do not block the forecast.
+5. No synthetic prices, fallback broker data, or fabricated candles/signals have been added.
+
+Deployment:
+- Back up the current server project before replacing it.
+- Upload/extract this project over the existing project, preserving your server environment variables and database/storage volumes.
+- Use Node.js 24.x (package.json specifies Node 24).
+- Run: npm ci
+- Run: npm run build
+- Restart the application using your normal process manager/container deployment.
+- Verify that cTrader is connected and that the server can reach its own deployed /api/market endpoint. If hosting blocks server-side requests to the public app origin, configure INTERNAL_APP_URL to the app's reachable internal origin only after your hosting provider confirms that address. This package currently constructs the internal endpoint from the incoming request origin.
+
+Validation note:
+The project dependencies were not installed in this packaging environment, so a full Next.js production build could not be completed here. Run the build on the Node 24 deployment environment before switching production traffic.
