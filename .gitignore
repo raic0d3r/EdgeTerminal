@@ -1,0 +1,20 @@
+
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+
+# Local database files
+data/*.sqlite
+data/*.sqlite3
+data/*.db
+data/*-wal
+data/*-shm
+
+# Local SQLite database and temporary files
+data/*.sqlite
+data/*.sqlite3
+data/*.db
+data/*-wal
+data/*-shm

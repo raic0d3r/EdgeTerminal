@@ -1,0 +1,11 @@
+Unified Trading Decision Engine - deployment fix
+
+1. Market Intelligence no longer makes an HTTP request to the application's own public /api/market URL. It invokes the existing /api/market GET handler directly in-process and forwards the current Authorization and Cookie headers. This removes dependency on server-to-self DNS, TLS, proxy, firewall, and outbound networking behavior.
+2. The market-data route retains its existing broker authentication, session validation, rate limiting, and real cTrader/Exness data retrieval.
+3. Optional timeframe and comparison-data failures remain non-fatal; the primary selected-timeframe candle series is still required. No synthetic prices or candles are generated.
+
+Deployment:
+- Back up the current application and preserve environment variables/database.
+- Upload/extract this project, install from package-lock.json (`npm ci`), and build (`npm run build`).
+- Restart the application.
+- Confirm cTrader is connected and that `/api/market?symbol=XAU%2FUSD&interval=15min&provider=ctrader` returns real broker candles for an authenticated session. The endpoint requires the user's existing authenticated session; do not test it as an unauthenticated public URL.

@@ -1,0 +1,9 @@
+Footprint layout change
+
+- Candle rendering is preserved from the original project.
+- In Pro mode, the bid/ask footprint ladder is rendered in its own band directly below the price chart.
+- Each footprint column uses the same fixed candle width and 2px column gap as the candle chart, statistics strip, and delta histogram.
+- The existing volume, delta, max/min delta, delta percentage, and histogram sections are retained.
+- POC and diagonal imbalance classes remain applied to the corresponding footprint rows.
+
+The project build was not run in this environment because dependencies are not installed.
