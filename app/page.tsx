@@ -272,7 +272,25 @@ function Dashboard() {
     };
   }, [chartFullscreen]);
   const [chartLayoutCount, setChartLayoutCount] = useState(1);
+  const [chartLayoutLoaded, setChartLayoutLoaded] = useState(false);
   const [chartLayoutOpen, setChartLayoutOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem("edge-chart-layout-count"));
+      if ([1, 2, 3, 4, 6, 8, 9, 12, 16].includes(saved)) {
+        setChartLayoutCount(saved);
+      }
+    } catch { /* keep the default one-chart layout */ }
+    setChartLayoutLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!chartLayoutLoaded) return;
+    try {
+      window.localStorage.setItem("edge-chart-layout-count", String(chartLayoutCount));
+    } catch { /* storage may be unavailable */ }
+  }, [chartLayoutCount, chartLayoutLoaded]);
   const [orderFlowOpen, setOrderFlowOpen] = useState(false);
   const [chartTimeframes, setChartTimeframes] = useState<string[]>(() => Array(16).fill("15m"));
   const setAllChartTimeframes = (value: string) => { setTf(value); setChartTimeframes(Array(16).fill(value)); };
