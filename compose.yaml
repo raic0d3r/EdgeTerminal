@@ -4,6 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
     image: edgeterminal-postgres:latest
+    pull_policy: build
     container_name: edgeterminal
     restart: unless-stopped
     ports:
