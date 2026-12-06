@@ -2712,13 +2712,13 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
 
 /* EdgeTerminal chart height override — keep the chart canvas tall and prevent flex shrink. */
 #trading-chart-section .chart-frame {
-  min-height: 680px !important;
+  min-height: 540px !important;
 }
 #trading-chart-section .chart-layout-count-1 .chart-embed,
 #trading-chart-section .chart-embed {
-  height: 620px !important;
-  min-height: 620px !important;
-  flex: 0 0 620px !important;
+  height: 540px !important;
+  min-height: 540px !important;
+  flex: 0 0 540px !important;
 }
 #trading-chart-section .tradingview-chart-host,
 #trading-chart-section .tradingview-widget-container {
@@ -2728,14 +2728,14 @@ button.sidebar-app-card:hover { filter:brightness(1.12); transform:translateY(-1
 @media (min-width: 1440px) {
   #trading-chart-section .chart-layout-count-1 .chart-embed,
   #trading-chart-section .chart-embed {
-    height: 700px !important;
-    min-height: 700px !important;
-    flex-basis: 700px !important;
+    height: 540px !important;
+    min-height: 540px !important;
+    flex-basis: 540px !important;
   }
-  #trading-chart-section .chart-frame { min-height: 760px !important; }
+  #trading-chart-section .chart-frame { min-height: 540px !important; }
 }
 @media (max-width: 760px) {
-  #trading-chart-section .chart-frame { min-height: 600px !important; }
+  #trading-chart-section .chart-frame { min-height: 540px !important; }
   #trading-chart-section .chart-layout-count-1 .chart-embed,
   #trading-chart-section .chart-embed {
     height: 540px !important;
