@@ -92,7 +92,7 @@ function parsePine(source: string): { plots: PinePlot[]; error: string | null } 
   return { plots, error: null };
 }
 
-export default function EdgeChartStudio({ symbol, interval, provider, onIntervalChange, toolsVisible = false }: { symbol: string; interval: string; provider: "ctrader" | "exness"; onIntervalChange?: (value: string) => void; toolsVisible?: boolean }) {
+export default function EdgeChartStudio({ symbol, chartPosition, interval, provider, onIntervalChange, toolsVisible = false }: { symbol: string; chartPosition: number; interval: string; provider: "ctrader" | "exness"; onIntervalChange?: (value: string) => void; toolsVisible?: boolean }) {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [livePrice, setLivePrice] = useState<number | null>(null);
   const [quoteMode, setQuoteMode] = useState("waiting");
@@ -295,6 +295,7 @@ export default function EdgeChartStudio({ symbol, interval, provider, onInterval
       <div className="edge-chart-plot-stack">
         <EdgeLightweightChart
           symbol={symbol}
+          chartPosition={chartPosition}
           interval={interval}
           onIntervalChange={onIntervalChange}
           candles={displayCandles}

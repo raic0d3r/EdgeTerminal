@@ -25,8 +25,9 @@ const MAX_BODY_BYTES = 1_000_000;
 const MAX_TEXT_LENGTH = 500;
 const MAX_POINTS = 5000;
 
-function drawingsKey(symbol: string): string {
-  return `drawings:${symbol}`;
+function drawingsKey(symbol: string, chartPosition: number): string {
+  // Keep chart 1 on its original key so existing cloud drawings are preserved.
+  return chartPosition === 1 ? `drawings:${symbol}` : `drawings:${symbol}:chart:${chartPosition}`;
 }
 
 /** A drawing's time can be an epoch number, an ISO string, or a lightweight-charts BusinessDay object. */
@@ -104,11 +105,16 @@ export async function GET(request: NextRequest) {
   const uid = await requireUid(request);
   if (!uid) return NextResponse.json({ error: "Authentication required" }, { status: 401, headers: NO_STORE });
   const symbol = request.nextUrl.searchParams.get("symbol") ?? "";
+  const rawPosition = request.nextUrl.searchParams.get("chartPosition");
+  const chartPosition = rawPosition === null ? 1 : Number(rawPosition);
+  if (!Number.isInteger(chartPosition) || chartPosition < 1 || chartPosition > 16) {
+    return NextResponse.json({ error: "Invalid chart position" }, { status: 400, headers: NO_STORE });
+  }
   if (!(CHART_ASSETS as readonly string[]).includes(symbol)) {
     return NextResponse.json({ error: "Invalid symbol" }, { status: 400, headers: NO_STORE });
   }
   try {
-    const saved = await getUserPreference<unknown>(uid, drawingsKey(symbol));
+    const saved = await getUserPreference<unknown>(uid, drawingsKey(symbol, chartPosition));
     // No row ever saved (or the table is missing): return null, NOT an empty
     // array. The client must be able to tell "never saved" from "saved
     // empty" — an empty array is a deliberate clear, null means keep local.
@@ -136,6 +142,10 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Invalid drawings" }, { status: 400, headers: NO_STORE });
   }
   const patch = body as Record<string, unknown>;
+  const chartPosition = patch.chartPosition === undefined ? 1 : Number(patch.chartPosition);
+  if (!Number.isInteger(chartPosition) || chartPosition < 1 || chartPosition > 16) {
+    return NextResponse.json({ error: "Invalid chart position" }, { status: 400, headers: NO_STORE });
+  }
   if (typeof patch.symbol !== "string" || !(CHART_ASSETS as readonly string[]).includes(patch.symbol)) {
     return NextResponse.json({ error: "Invalid symbol" }, { status: 400, headers: NO_STORE });
   }
@@ -158,7 +168,7 @@ export async function PATCH(request: NextRequest) {
   try {
     // A PATCH replaces the whole snapshot for this symbol — drawings are a
     // full list, not a merge.
-    const saved = await setUserPreference(uid, drawingsKey(patch.symbol as string), cleaned);
+    const saved = await setUserPreference(uid, drawingsKey(patch.symbol as string, chartPosition), cleaned);
     if (!saved) {
       return NextResponse.json(
         { error: "Chart drawings are not set up yet: the user_preferences table could not be created. Check the database user can create tables, or run db/schema.sql against the database." },

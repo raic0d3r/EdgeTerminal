@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { auth, onAuthStateChanged, getIdToken } from "@/lib/auth-client";
 
 type Candle = { time: string; open: number; high: number; low: number; close: number; volume?: number | null };
 type Indicator = { id: string; name: string; kind: "ema" | "sma" | "zigzag"; period: number; color: string };
@@ -71,9 +72,9 @@ function zigZagPoints(rows: Candle[], depth = 12, deviationPercent = 0.5) {
 }
 
 export default function EdgeLightweightChart({
-  symbol, interval, candles, indicators, fvgSettings = { enabled: false, filter: "FVG Only", minGap: 0, extendRight: true }, livePrice, quoteMode, drawingTool = "cursor", clearDrawingsVersion = 0, onChartType, onIntervalChange, toolbarControls, toolbarActions, globalDrawingsLocked = false, drawingsVisible = true,
+  symbol, chartPosition = 1, interval, candles, indicators, fvgSettings = { enabled: false, filter: "FVG Only", minGap: 0, extendRight: true }, livePrice, quoteMode, drawingTool = "cursor", clearDrawingsVersion = 0, onChartType, onIntervalChange, toolbarControls, toolbarActions, globalDrawingsLocked = false, drawingsVisible = true,
 }: {
-  symbol: string; interval: string; candles: Candle[]; indicators: Indicator[]; fvgSettings?: FvgSettings;
+  symbol: string; chartPosition?: number; interval: string; candles: Candle[]; indicators: Indicator[]; fvgSettings?: FvgSettings;
   livePrice: number | null; quoteMode: string; drawingTool?: DrawTool; clearDrawingsVersion?: number; onChartType?: (type: string) => void; onIntervalChange?: (value: string) => void; toolbarControls?: ReactNode; toolbarActions?: ReactNode; globalDrawingsLocked?: boolean; drawingsVisible?: boolean;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -81,8 +82,9 @@ export default function EdgeLightweightChart({
   const [drawings, setDrawings] = useState<Drawing[]>([]);
   // Keep drawings per instrument, not per timeframe: TradingView-style drawings
   // remain visible when the user switches intervals or the chart remounts.
-  const drawingsStorageKey = `edge-terminal-chart-drawings:${symbol}`;
-  const drawingsHydratedRef = useRef<string | null>(null);
+  const drawingsStorageKey = `edge-terminal-chart-drawings:${symbol}${chartPosition === 1 ? "" : `:chart:${chartPosition}`}`;
+  const cloudSyncRef = useRef<{ uid: string | null; ready: boolean }>({ uid: null, ready: false });
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const undoStackRef = useRef<Drawing[][]>([]);
@@ -129,31 +131,159 @@ export default function EdgeLightweightChart({
   const drawingMode = drawingTool !== "cursor";
 
   useEffect(() => {
-    drawingsHydratedRef.current = null;
+    let alive = true;
+    let loadVersion = 0;
+
+    cloudSyncRef.current = { uid: null, ready: false };
+
+    let localDrawings: Drawing[] = [];
     try {
       const raw = window.localStorage.getItem(drawingsStorageKey);
       const saved = raw ? JSON.parse(raw) : [];
-      const restored = Array.isArray(saved) ? saved : [];
-      drawingsRef.current = restored;
-      setDrawings(restored);
+      localDrawings = Array.isArray(saved) ? saved : [];
     } catch {
-      drawingsRef.current = [];
-      setDrawings([]);
+      localDrawings = [];
     }
+
+    drawingsRef.current = localDrawings;
+    setDrawings(localDrawings);
     undoStackRef.current = [];
     redoStackRef.current = [];
     setCanUndo(false);
     setCanRedo(false);
     setSelectedDrawing(null);
-    drawingsHydratedRef.current = symbol;
-  }, [drawingsStorageKey, symbol]);
+
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (!alive) return;
+
+      const version = ++loadVersion;
+
+      if (!user) {
+        cloudSyncRef.current = { uid: null, ready: false };
+        drawingsRef.current = [];
+        setDrawings([]);
+        return;
+      }
+
+      const uid = user.uid;
+      cloudSyncRef.current = { uid, ready: false };
+
+      void (async () => {
+        try {
+          const token = await getIdToken(user);
+          const response = await fetch(
+            `/api/chart-drawings?symbol=${encodeURIComponent(symbol)}&chartPosition=${chartPosition}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+              cache: "no-store"
+            }
+          );
+
+          if (!response.ok) {
+            throw new Error(`Drawing read failed: ${response.status}`);
+          }
+
+          const data = await response.json();
+          if (!alive || version !== loadVersion) return;
+
+          const ownerKey = `${drawingsStorageKey}:owner`;
+
+          if (Array.isArray(data.drawings)) {
+            const restored = data.drawings as Drawing[];
+            window.localStorage.setItem(drawingsStorageKey, JSON.stringify(restored));
+            window.localStorage.setItem(ownerKey, uid);
+            drawingsRef.current = restored;
+            setDrawings(restored);
+            cloudSyncRef.current = { uid, ready: true };
+            return;
+          }
+
+          if (data.drawings !== null) {
+            throw new Error("Unexpected chart drawings response.");
+          }
+
+          // No cloud snapshot exists. Migrate local drawings only
+          // when they are not marked as belonging to another user.
+          const previousOwner = window.localStorage.getItem(ownerKey);
+          const migrationDrawings =
+            previousOwner === null || previousOwner === uid ? localDrawings : [];
+
+          window.localStorage.setItem(ownerKey, uid);
+          drawingsRef.current = migrationDrawings;
+          setDrawings(migrationDrawings);
+
+          if (migrationDrawings.length > 0) {
+            const saveResponse = await fetch("/api/chart-drawings", {
+              method: "PATCH",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ symbol, chartPosition, drawings: migrationDrawings }),
+            });
+
+            if (!saveResponse.ok) {
+              throw new Error(`Drawing migration failed: ${saveResponse.status}`);
+            }
+          }
+
+          if (!alive || version !== loadVersion) return;
+          cloudSyncRef.current = { uid, ready: true };
+        } catch (error) {
+          console.error("Chart drawing cloud sync failed:", error);
+        }
+      })();
+    });
+
+    return () => {
+      alive = false;
+      unsubscribe();
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, [drawingsStorageKey, symbol, chartPosition]);
 
   useEffect(() => {
-    if (drawingsHydratedRef.current !== symbol) return;
+    const sync = cloudSyncRef.current;
+    if (!sync.uid || !sync.ready) return;
+
+    const uid = sync.uid;
+    const snapshot = drawings;
+
     try {
-      window.localStorage.setItem(drawingsStorageKey, JSON.stringify(drawings));
-    } catch { /* Storage may be unavailable or full; chart drawing still works in memory. */ }
-  }, [drawings, drawingsStorageKey, symbol]);
+      window.localStorage.setItem(drawingsStorageKey, JSON.stringify(snapshot));
+    } catch {
+      // Local storage may be unavailable or full.
+    }
+
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+
+    saveTimerRef.current = setTimeout(() => {
+      void (async () => {
+        try {
+          const user = auth.currentUser;
+          if (!user || user.uid !== uid) return;
+          if (cloudSyncRef.current.uid !== uid || !cloudSyncRef.current.ready) return;
+
+          const token = await getIdToken(user);
+          const response = await fetch("/api/chart-drawings", {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ symbol, chartPosition, drawings: snapshot }),
+          });
+
+          if (!response.ok) {
+            console.error("Could not save chart drawings:", response.status);
+          }
+        } catch (error) {
+          console.error("Chart drawing save failed:", error);
+        }
+      })();
+    }, 1000);
+
+  }, [drawings, drawingsStorageKey, symbol, chartPosition]);
 
   useEffect(() => {
     if (drawingsRef.current.length) recordDrawingChange([]);
