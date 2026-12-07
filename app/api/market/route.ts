@@ -10,6 +10,7 @@ import type { ExnessCredentials } from "@/lib/exness/client";
 import { getExnessTestCredentials, isExnessTestModeEnabled } from "@/lib/exness/test-mode";
 
 import { enforceIpRateLimit } from "@/lib/server/rate-limit";
+import { loadMarketCandles, saveMarketCandles } from "@/lib/server/market-history";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -114,6 +115,11 @@ export async function GET(request: NextRequest) {
         ? aggregateBrokerCandles(candles.map(c => ({ time: String(c.time), open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume, volumeType: "tick" as const })), interval)
         : candles;
       const lastCandle = displayCandles[displayCandles.length - 1];
+      try {
+        await saveMarketCandles({ userId: user.uid, provider: "exness", symbol, interval, candles: displayCandles });
+      } catch (historyError) {
+        console.error("Unable to persist Exness candle history:", historyError);
+      }
       // If Exness has no live tick (for example, while the market is closed),
       // show the most recent broker candle close in the toolbar and label it
       // LAST CLOSE. Never substitute a cTrader or synthetic price.
@@ -144,8 +150,34 @@ export async function GET(request: NextRequest) {
         ? String((error as { code?: unknown }).code)
         : "";
       const authFailure = code.startsWith("auth/");
+      if (!authFailure) {
+        try {
+          const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+          const user = token ? await verifyToken(token) : null;
+          if (user) {
+            const cached = await loadMarketCandles({ userId: user.uid, provider: "exness", symbol, interval, limit: historyBars });
+            if (cached.length) {
+              const last = cached[cached.length - 1];
+              return NextResponse.json({
+                status: "cached", provider: "exness",
+                disclaimer: "Showing previously stored Exness broker candles. This is historical cached data, not a live quote.",
+                data: {
+                  symbol, price: last.close, lastCandleClose: last.close, bid: null, ask: null,
+                  change: cached.length > 1 ? last.close - cached[cached.length - 2].close : null,
+                  changePercent: cached.length > 1 && cached[cached.length - 2].close ? ((last.close - cached[cached.length - 2].close) / cached[cached.length - 2].close) * 100 : null,
+                  currency: "USD", source: "Exness (stored history)", mode: "cached", updatedAt: last.time,
+                  candles: cached, history: { requestedBars: historyBars, returnedBars: cached.length, oldestCandle: cached[0].time, newestCandle: last.time },
+                  volumeType: "tick", dataNote: "Cached broker OHLC history. Not a live quote; reconnect to Exness for current prices.",
+                },
+              }, { headers: { "Cache-Control": "private, no-store" } });
+            }
+          }
+        } catch (cacheError) {
+          console.error("Unable to load cached Exness candle history:", cacheError);
+        }
+      }
       return NextResponse.json(
-        { status: "unavailable", provider: "exness", disclaimer: "Exness data could not be verified. No other provider or demo price is substituted.", error: authFailure ? "Your session is invalid or revoked. Sign in again." : "Exness market data is temporarily unavailable." },
+        { status: "unavailable", provider: "exness", disclaimer: "Exness data could not be verified. No other provider or demo price is substituted.", error: authFailure ? "Your session is invalid or revoked. Sign in again." : "Exness market data is temporarily unavailable and no stored candles are available." },
         { status: authFailure ? 401 : 502, headers: { "Cache-Control": "no-store" } }
       );
     }
@@ -212,6 +244,13 @@ export async function GET(request: NextRequest) {
     const lastCandle = candles[candles.length - 1];
     const price = hasLiveQuote ? (liveQuote!.bid! + liveQuote!.ask!) / 2 : lastCandle.close;
     const previous = candles.length > 1 ? candles[candles.length - 2] : undefined;
+    if (sessionResult.uid) {
+      try {
+        await saveMarketCandles({ userId: sessionResult.uid, provider: "ctrader", symbol, interval, candles });
+      } catch (historyError) {
+        console.error("Unable to persist cTrader candle history:", historyError);
+      }
+    }
 
     const data = {
       symbol,
@@ -240,12 +279,32 @@ export async function GET(request: NextRequest) {
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown cTrader error";
-    const response = NextResponse.json({
-      status: "unavailable",
-      provider: "ctrader",
-      disclaimer: "cTrader data could not be verified. No other provider or demo price is substituted.",
-      error: message,
+    if (sessionResult.uid) {
+      try {
+        const cached = await loadMarketCandles({ userId: sessionResult.uid, provider: "ctrader", symbol, interval, limit: historyBars });
+        if (cached.length) {
+          const last = cached[cached.length - 1];
+          return NextResponse.json({
+            status: "cached", provider: "ctrader",
+            disclaimer: "Showing previously stored cTrader broker candles. This is historical cached data, not a live quote.",
+            data: {
+              symbol, price: last.close, bid: null, ask: null,
+              change: cached.length > 1 ? last.close - cached[cached.length - 2].close : null,
+              changePercent: cached.length > 1 && cached[cached.length - 2].close ? ((last.close - cached[cached.length - 2].close) / cached[cached.length - 2].close) * 100 : null,
+              currency: "USD", source: "cTrader (stored history)", mode: "cached", updatedAt: last.time,
+              candles: cached, history: { requestedBars: historyBars, returnedBars: cached.length, oldestCandle: cached[0].time, newestCandle: last.time },
+              volumeType: "tick", dataNote: "Cached broker OHLC history. Not a live quote; reconnect to cTrader for current prices.",
+            },
+          }, { headers: { "Cache-Control": "private, no-store" } });
+        }
+      } catch (cacheError) {
+        console.error("Unable to load cached cTrader candle history:", cacheError);
+      }
+    }
+    return NextResponse.json({
+      status: "unavailable", provider: "ctrader",
+      disclaimer: "cTrader data could not be verified. No other provider or synthetic data is substituted.",
+      error: `${message}. No stored candles are available.`,
     }, { status: 502, headers: { "Cache-Control": "no-store" } });
-    return response;
   }
 }

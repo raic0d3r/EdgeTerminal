@@ -145,7 +145,7 @@ export default function EdgeChartStudio({ symbol, interval, provider, onInterval
       setLivePrice(Number.isFinite(price) && price > 0 ? price : rows.at(-1)?.close ?? null);
       setQuoteMode(body?.data?.mode || body?.status || "unknown");
       setLastUpdate(body?.data?.updatedAt || new Date().toISOString());
-      setStatus(`${body.provider || provider} · ${rows.length} broker candles · ${body.status || "data"} · ${body?.data?.mode === "live" ? "LIVE QUOTE" : "LAST CLOSE"}`);
+      setStatus(`${body.provider || provider} · ${rows.length} broker candles · ${body?.data?.mode === "cached" ? "CACHED HISTORY" : body?.data?.mode === "live" ? "LIVE QUOTE" : "LAST CLOSE"}`);
     } catch (e) {
       setCandles([]);
       setStatus(e instanceof Error ? e.message : "Unable to load broker data.");
