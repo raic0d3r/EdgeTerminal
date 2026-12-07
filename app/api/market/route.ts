@@ -194,12 +194,65 @@ export async function GET(request: NextRequest) {
     sessionResult = await getFreshCTraderSession(request);
     const session = sessionResult.session;
     if (!session) {
-      const response = NextResponse.json({
+      if (sessionResult.uid) {
+        try {
+          const cached = await loadMarketCandles({
+            userId: sessionResult.uid,
+            provider: "ctrader",
+            symbol,
+            interval,
+            limit: historyBars,
+          });
+
+          if (cached.length) {
+            const last = cached[cached.length - 1];
+            const previous = cached.length > 1 ? cached[cached.length - 2] : undefined;
+
+            return NextResponse.json({
+              status: "cached",
+              provider: "ctrader",
+              disclaimer: "Showing previously stored cTrader broker candles. This is historical cached data, not a live quote.",
+              data: {
+                symbol,
+                price: last.close,
+                lastCandleClose: last.close,
+                bid: null,
+                ask: null,
+                change: previous ? last.close - previous.close : null,
+                changePercent: previous?.close
+                  ? ((last.close - previous.close) / previous.close) * 100
+                  : null,
+                currency: "USD",
+                source: "cTrader (stored history)",
+                mode: "cached",
+                updatedAt: last.time,
+                candles: cached,
+                history: {
+                  requestedBars: historyBars,
+                  returnedBars: cached.length,
+                  oldestCandle: cached[0].time,
+                  newestCandle: last.time,
+                },
+                volumeType: "tick",
+                dataNote: "Cached broker OHLC history. Not a live quote; reconnect to cTrader for current prices.",
+              },
+            }, { headers: { "Cache-Control": "private, no-store" } });
+          }
+        } catch (cacheError) {
+          console.error("Unable to load cached cTrader history without a session:", cacheError);
+        }
+      }
+
+      return NextResponse.json({
         status: "unavailable",
         provider: "ctrader",
-        error: "cTrader session is missing, expired, or could not be refreshed. Reconnect cTrader.",
-      }, { status: 401, headers: { "Cache-Control": "no-store" } });
-      return response;
+        error: sessionResult.uid
+          ? "cTrader is unavailable and no stored candles were found for this instrument and timeframe. Reconnect cTrader."
+          : "Sign in again to access your stored market history.",
+      }, {
+        status: sessionResult.uid ? 502 : 401,
+        headers: { "Cache-Control": "no-store" },
+      });
     }
 
     const { clientId, clientSecret } = getCTraderConfig();
