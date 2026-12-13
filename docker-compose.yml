@@ -1,0 +1,44 @@
+# EdgeTerminal stack for Portainer.
+#
+# Portainer: Stacks -> Add stack -> Repository, then add the variables below
+# in the "Environment variables" panel (or load them from an env file).
+#
+# Required:
+#   SESSION_SECRET   long random text, used to sign the login cookie
+# Optional (cTrader live data):
+#   CTRADER_CLIENT_ID, CTRADER_CLIENT_SECRET, CTRADER_TOKEN_ENCRYPTION_KEY,
+#   CTRADER_REDIRECT_URI, CTRADER_ACCOUNT_ID, CTRADER_ENV, CTRADER_SCOPE
+# Optional (first start only):
+#   ADMIN_EMAIL, ADMIN_PASSWORD
+#
+# The named volume keeps the SQLite database and the cTrader token.
+# Keep one container only: SQLite does not share a file between replicas.
+
+services:
+  edgeterminal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: edgeterminal:latest
+    container_name: edgeterminal
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /app/data
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in the stack environment}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@edgeterminal.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      CTRADER_CLIENT_ID: ${CTRADER_CLIENT_ID:-}
+      CTRADER_CLIENT_SECRET: ${CTRADER_CLIENT_SECRET:-}
+      CTRADER_TOKEN_ENCRYPTION_KEY: ${CTRADER_TOKEN_ENCRYPTION_KEY:-}
+      CTRADER_REDIRECT_URI: ${CTRADER_REDIRECT_URI:-}
+      CTRADER_ACCOUNT_ID: ${CTRADER_ACCOUNT_ID:-}
+      CTRADER_ENV: ${CTRADER_ENV:-live}
+      CTRADER_SCOPE: ${CTRADER_SCOPE:-accounts}
+    volumes:
+      - edgeterminal-data:/app/data
+
+volumes:
+  edgeterminal-data:

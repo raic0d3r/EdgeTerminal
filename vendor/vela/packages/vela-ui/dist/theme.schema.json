@@ -1,0 +1,2991 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "@luxalgo/vela-ui 0.4.7 theme",
+  "description": "The input of createTheme. Every field is optional: an empty theme is the dark theme.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "base": {
+      "description": "The theme to start from.",
+      "oneOf": [
+        {
+          "enum": [
+            "dark",
+            "light"
+          ]
+        },
+        {
+          "$ref": "#/$defs/chart"
+        }
+      ]
+    },
+    "colors": {
+      "description": "A theme from colors alone: everything else derives from them, light or dark read from the background.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "text": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "grid": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "border": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "up": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "down": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        }
+      }
+    },
+    "accent": {
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$",
+      "description": "The brand color; its readable ink derives from it."
+    },
+    "radius": {
+      "enum": [
+        "none",
+        "sm",
+        "md",
+        "lg"
+      ],
+      "description": "Scales every radius token."
+    },
+    "font": {
+      "type": "string"
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "space-1": {
+          "type": "string",
+          "description": "--vela-space-1"
+        },
+        "space-2": {
+          "type": "string",
+          "description": "--vela-space-2"
+        },
+        "space-3": {
+          "type": "string",
+          "description": "--vela-space-3"
+        },
+        "space-4": {
+          "type": "string",
+          "description": "--vela-space-4"
+        },
+        "radius-sm": {
+          "type": "string",
+          "description": "--vela-radius-sm"
+        },
+        "radius-md": {
+          "type": "string",
+          "description": "--vela-radius-md"
+        },
+        "radius-lg": {
+          "type": "string",
+          "description": "--vela-radius-lg"
+        },
+        "z-tooltip": {
+          "type": "string",
+          "description": "--vela-z-tooltip"
+        },
+        "z-menu": {
+          "type": "string",
+          "description": "--vela-z-menu"
+        },
+        "z-dialog": {
+          "type": "string",
+          "description": "--vela-z-dialog"
+        },
+        "z-popover": {
+          "type": "string",
+          "description": "--vela-z-popover"
+        },
+        "ease": {
+          "type": "string",
+          "description": "--vela-ease"
+        },
+        "dur-fast": {
+          "type": "string",
+          "description": "--vela-dur-fast"
+        },
+        "dur-med": {
+          "type": "string",
+          "description": "--vela-dur-med"
+        },
+        "font-size-sm": {
+          "type": "string",
+          "description": "--vela-font-size-sm"
+        },
+        "font-size-md": {
+          "type": "string",
+          "description": "--vela-font-size-md"
+        },
+        "font-size-lg": {
+          "type": "string",
+          "description": "--vela-font-size-lg"
+        },
+        "scroll-size": {
+          "type": "string",
+          "description": "--vela-scroll-size"
+        },
+        "font": {
+          "type": "string",
+          "description": "--vela-font"
+        },
+        "bg": {
+          "type": "string",
+          "description": "--vela-bg"
+        },
+        "fg": {
+          "type": "string",
+          "description": "--vela-fg"
+        },
+        "fg-muted": {
+          "type": "string",
+          "description": "--vela-fg-muted"
+        },
+        "fg-faint": {
+          "type": "string",
+          "description": "--vela-fg-faint"
+        },
+        "fg-bright": {
+          "type": "string",
+          "description": "--vela-fg-bright"
+        },
+        "surface": {
+          "type": "string",
+          "description": "--vela-surface"
+        },
+        "surface-elev": {
+          "type": "string",
+          "description": "--vela-surface-elev"
+        },
+        "surface-overlay": {
+          "type": "string",
+          "description": "--vela-surface-overlay"
+        },
+        "surface-sunken": {
+          "type": "string",
+          "description": "--vela-surface-sunken"
+        },
+        "border": {
+          "type": "string",
+          "description": "--vela-border"
+        },
+        "border-strong": {
+          "type": "string",
+          "description": "--vela-border-strong"
+        },
+        "border-soft": {
+          "type": "string",
+          "description": "--vela-border-soft"
+        },
+        "border-faint": {
+          "type": "string",
+          "description": "--vela-border-faint"
+        },
+        "hover": {
+          "type": "string",
+          "description": "--vela-hover"
+        },
+        "active": {
+          "type": "string",
+          "description": "--vela-active"
+        },
+        "hover-strong": {
+          "type": "string",
+          "description": "--vela-hover-strong"
+        },
+        "focus": {
+          "type": "string",
+          "description": "--vela-focus"
+        },
+        "focus-soft": {
+          "type": "string",
+          "description": "--vela-focus-soft"
+        },
+        "separator-hover-band": {
+          "type": "string",
+          "description": "--vela-separator-hover-band"
+        },
+        "separator-hover-line": {
+          "type": "string",
+          "description": "--vela-separator-hover-line"
+        },
+        "scroll": {
+          "type": "string",
+          "description": "--vela-scroll"
+        },
+        "accent": {
+          "type": "string",
+          "description": "--vela-accent"
+        },
+        "accent-bright": {
+          "type": "string",
+          "description": "--vela-accent-bright"
+        },
+        "highlight": {
+          "type": "string",
+          "description": "--vela-highlight"
+        },
+        "selected-bg": {
+          "type": "string",
+          "description": "--vela-selected-bg"
+        },
+        "selected-fg": {
+          "type": "string",
+          "description": "--vela-selected-fg"
+        },
+        "fg-on-fill": {
+          "type": "string",
+          "description": "--vela-fg-on-fill"
+        },
+        "up": {
+          "type": "string",
+          "description": "--vela-up"
+        },
+        "down": {
+          "type": "string",
+          "description": "--vela-down"
+        },
+        "profit": {
+          "type": "string",
+          "description": "--vela-profit"
+        },
+        "loss": {
+          "type": "string",
+          "description": "--vela-loss"
+        },
+        "danger": {
+          "type": "string",
+          "description": "--vela-danger"
+        },
+        "shadow": {
+          "type": "string",
+          "description": "--vela-shadow"
+        },
+        "shadow-dialog": {
+          "type": "string",
+          "description": "--vela-shadow-dialog"
+        },
+        "backdrop": {
+          "type": "string",
+          "description": "--vela-backdrop"
+        }
+      }
+    },
+    "components": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ai-actions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gap": {
+              "type": "string",
+              "description": "--vela-ai-actions-gap, default 2px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-actions\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-attachments": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-ai-attachments-radius, default var(--vela-radius-md)"
+            },
+            "tile-size": {
+              "type": "string",
+              "description": "--vela-ai-attachments-tile-size, default 88px"
+            },
+            "gap": {
+              "type": "string",
+              "description": "--vela-ai-attachments-gap, default 8px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-attachments\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-attachments-item\"]"
+                },
+                "preview": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-attachments-preview\"]"
+                },
+                "image": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-attachments-image\"]"
+                },
+                "info": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-attachments-info\"]"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-attachments-name\"]"
+                },
+                "meta": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-attachments-meta\"]"
+                },
+                "card-image": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-attachments-card-image\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-code-block": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-ai-code-block-radius, default var(--vela-radius-md)"
+            },
+            "font-mono": {
+              "type": "string",
+              "description": "--vela-ai-code-block-font-mono, default ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+            },
+            "font-size": {
+              "type": "string",
+              "description": "--vela-ai-code-block-font-size, default 12.5px"
+            },
+            "max-height": {
+              "type": "string",
+              "description": "--vela-ai-code-block-max-height, default none"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-code-block\"]"
+                },
+                "header": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-code-block-header\"]"
+                },
+                "language": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-code-block-language\"]"
+                },
+                "body": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-code-block-body\"]"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-code-block-code\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-conversation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max-width": {
+              "type": "string",
+              "description": "--vela-ai-conversation-max-width, default 760px"
+            },
+            "gap": {
+              "type": "string",
+              "description": "--vela-ai-conversation-gap, default 24px"
+            },
+            "padding": {
+              "type": "string",
+              "description": "--vela-ai-conversation-padding, default 16px"
+            },
+            "scroll-shadow": {
+              "type": "string",
+              "description": "--vela-ai-conversation-scroll-shadow, default t.shadow.toString()"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-conversation\"]"
+                },
+                "viewport": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-conversation-viewport\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-conversation-content\"]"
+                },
+                "empty": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-conversation-empty\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-loader": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "size": {
+              "type": "string",
+              "description": "--vela-ai-loader-size, default 6px"
+            },
+            "gap": {
+              "type": "string",
+              "description": "--vela-ai-loader-gap, default 4px"
+            },
+            "color": {
+              "type": "string",
+              "description": "--vela-ai-loader-color, default var(--vela-fg-muted)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-loader\"]"
+                },
+                "dot": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-loader-dot\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-message": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gap": {
+              "type": "string",
+              "description": "--vela-ai-message-gap, default 8px"
+            },
+            "bubble-radius": {
+              "type": "string",
+              "description": "--vela-ai-message-bubble-radius, default var(--vela-radius-lg)"
+            },
+            "bubble-background": {
+              "type": "string",
+              "description": "--vela-ai-message-bubble-background, default var(--vela-hover)"
+            },
+            "bubble-max-width": {
+              "type": "string",
+              "description": "--vela-ai-message-bubble-max-width, default 80%"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-message\"]"
+                },
+                "attachments": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-message-attachments\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-message-content\"]"
+                },
+                "actions": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-message-actions\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-model-selector": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "string",
+              "description": "--vela-ai-model-selector-width, default 440px"
+            },
+            "list-height": {
+              "type": "string",
+              "description": "--vela-ai-model-selector-list-height, default 320px"
+            },
+            "item-radius": {
+              "type": "string",
+              "description": "--vela-ai-model-selector-item-radius, default var(--vela-radius-sm)"
+            },
+            "logo-size": {
+              "type": "string",
+              "description": "--vela-ai-model-selector-logo-size, default 14px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector\"]"
+                },
+                "logo": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-logo\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-content\"]"
+                },
+                "search": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-search\"]"
+                },
+                "input": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-input\"]"
+                },
+                "list": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-list\"]"
+                },
+                "group": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-group\"]"
+                },
+                "heading": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-heading\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-item\"]"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-name\"]"
+                },
+                "hint": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-hint\"]"
+                },
+                "providers": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-providers\"]"
+                },
+                "check": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-check\"]"
+                },
+                "empty": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-model-selector-empty\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-prompt-input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-ai-prompt-input-radius, default var(--vela-radius-lg)"
+            },
+            "focus-ring": {
+              "type": "string",
+              "description": "--vela-ai-prompt-input-focus-ring, default `0 0 0 3px ${t.focus.soft}`"
+            },
+            "background": {
+              "type": "string",
+              "description": "--vela-ai-prompt-input-background, default var(--vela-surface-elev)"
+            },
+            "min-height": {
+              "type": "string",
+              "description": "--vela-ai-prompt-input-min-height, default 44px"
+            },
+            "max-height": {
+              "type": "string",
+              "description": "--vela-ai-prompt-input-max-height, default 200px"
+            },
+            "submit-radius": {
+              "type": "string",
+              "description": "--vela-ai-prompt-input-submit-radius, default 999px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-prompt-input\"]"
+                },
+                "attachments": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-prompt-input-attachments\"]"
+                },
+                "textarea": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-prompt-input-textarea\"]"
+                },
+                "footer": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-prompt-input-footer\"]"
+                },
+                "tools": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-prompt-input-tools\"]"
+                },
+                "input": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-prompt-input-input\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-reasoning": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-ai-reasoning-radius, default var(--vela-radius-sm)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-reasoning\"]"
+                },
+                "trigger": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-reasoning-trigger\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-reasoning-icon\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-reasoning-label\"]"
+                },
+                "chevron": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-reasoning-chevron\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-reasoning-content\"]"
+                },
+                "body": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-reasoning-body\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-response": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gap": {
+              "type": "string",
+              "description": "--vela-ai-response-gap, default 12px"
+            },
+            "font-size": {
+              "type": "string",
+              "description": "--vela-ai-response-font-size, default 14px"
+            },
+            "line-height": {
+              "type": "string",
+              "description": "--vela-ai-response-line-height, default 1.6"
+            },
+            "code-radius": {
+              "type": "string",
+              "description": "--vela-ai-response-code-radius, default var(--vela-radius-sm)"
+            },
+            "table-radius": {
+              "type": "string",
+              "description": "--vela-ai-response-table-radius, default var(--vela-radius-md)"
+            },
+            "font-mono": {
+              "type": "string",
+              "description": "--vela-ai-response-font-mono, default ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response\"]"
+                },
+                "heading": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-heading\"]"
+                },
+                "paragraph": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-paragraph\"]"
+                },
+                "list": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-list\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-item\"]"
+                },
+                "check": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-check\"]"
+                },
+                "quote": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-quote\"]"
+                },
+                "rule": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-rule\"]"
+                },
+                "table-wrap": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-table-wrap\"]"
+                },
+                "table": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-table\"]"
+                },
+                "cell": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-cell\"]"
+                },
+                "link": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-link\"]"
+                },
+                "code": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-code\"]"
+                },
+                "image": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-response-image\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-shimmer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "string",
+              "description": "--vela-ai-shimmer-color, default var(--vela-fg-muted)"
+            },
+            "highlight": {
+              "type": "string",
+              "description": "--vela-ai-shimmer-highlight, default var(--vela-fg-bright)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-shimmer\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-sources": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-ai-sources-radius, default var(--vela-radius-sm)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources\"]"
+                },
+                "trigger": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources-trigger\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources-icon\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources-label\"]"
+                },
+                "chevron": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources-chevron\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources-content\"]"
+                },
+                "list": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources-list\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources-item\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources-title\"]"
+                },
+                "host": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-sources-host\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-suggestions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "gap": {
+              "type": "string",
+              "description": "--vela-ai-suggestions-gap, default 8px"
+            },
+            "radius": {
+              "type": "string",
+              "description": "--vela-ai-suggestions-radius, default 999px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-suggestions\"]"
+                }
+              }
+            }
+          }
+        },
+        "ai-tool": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-ai-tool-radius, default var(--vela-radius-md)"
+            },
+            "status-radius": {
+              "type": "string",
+              "description": "--vela-ai-tool-status-radius, default 5px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool\"]"
+                },
+                "trigger": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-trigger\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-icon\"]"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-name\"]"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-status\"]"
+                },
+                "chevron": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-chevron\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-content\"]"
+                },
+                "body": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-body\"]"
+                },
+                "section": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-section\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-label\"]"
+                },
+                "error": {
+                  "type": "string",
+                  "description": "[data-slot~=\"ai-tool-error\"]"
+                }
+              }
+            }
+          }
+        },
+        "badge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-badge-radius, default 5px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"badge\"]"
+                }
+              }
+            }
+          }
+        },
+        "bar-chart": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tip-radius": {
+              "type": "string",
+              "description": "--vela-bar-chart-tip-radius, default 3px"
+            },
+            "tip-shadow": {
+              "type": "string",
+              "description": "--vela-bar-chart-tip-shadow, default var(--vela-shadow)"
+            },
+            "tip-z": {
+              "type": "string",
+              "description": "--vela-bar-chart-tip-z, default 2"
+            },
+            "tip-bg": {
+              "type": "string",
+              "description": "--vela-bar-chart-tip-bg, default var(--vela-surface-elev)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"bar-chart\"]"
+                },
+                "grid": {
+                  "type": "string",
+                  "description": "[data-slot~=\"bar-chart-grid\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"bar-chart-label\"]"
+                },
+                "bar": {
+                  "type": "string",
+                  "description": "[data-slot~=\"bar-chart-bar\"]"
+                },
+                "marker": {
+                  "type": "string",
+                  "description": "[data-slot~=\"bar-chart-marker\"]"
+                },
+                "tip": {
+                  "type": "string",
+                  "description": "[data-slot~=\"bar-chart-tip\"]"
+                }
+              }
+            }
+          }
+        },
+        "button": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-button-radius, default var(--vela-radius-md)"
+            },
+            "height": {
+              "type": "string",
+              "description": "--vela-button-height, default 34px"
+            },
+            "height-xs": {
+              "type": "string",
+              "description": "--vela-button-height-xs, default 26px"
+            },
+            "height-sm": {
+              "type": "string",
+              "description": "--vela-button-height-sm, default 30px"
+            },
+            "height-lg": {
+              "type": "string",
+              "description": "--vela-button-height-lg, default 40px"
+            },
+            "font-size": {
+              "type": "string",
+              "description": "--vela-button-font-size, default 14px"
+            },
+            "font-size-xs": {
+              "type": "string",
+              "description": "--vela-button-font-size-xs, default 12px"
+            },
+            "font-size-sm": {
+              "type": "string",
+              "description": "--vela-button-font-size-sm, default 13px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"button\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"button-icon\"]"
+                },
+                "keys": {
+                  "type": "string",
+                  "description": "[data-slot~=\"button-keys\"]"
+                }
+              }
+            }
+          }
+        },
+        "callout-bubble": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "panel-radius": {
+              "type": "string",
+              "description": "--vela-callout-bubble-panel-radius, default var(--vela-radius-md)"
+            },
+            "button-radius": {
+              "type": "string",
+              "description": "--vela-callout-bubble-button-radius, default 5px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"callout-bubble\"]"
+                },
+                "panel": {
+                  "type": "string",
+                  "description": "[data-slot~=\"callout-bubble-panel\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"callout-bubble-title\"]"
+                },
+                "text": {
+                  "type": "string",
+                  "description": "[data-slot~=\"callout-bubble-text\"]"
+                },
+                "actions": {
+                  "type": "string",
+                  "description": "[data-slot~=\"callout-bubble-actions\"]"
+                },
+                "button": {
+                  "type": "string",
+                  "description": "[data-slot~=\"callout-bubble-button\"]"
+                }
+              }
+            }
+          }
+        },
+        "card": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-card-radius, default var(--vela-radius-lg)"
+            },
+            "padding": {
+              "type": "string",
+              "description": "--vela-card-padding, default 16px"
+            },
+            "padding-sm": {
+              "type": "string",
+              "description": "--vela-card-padding-sm, default 10px 12px"
+            },
+            "gap": {
+              "type": "string",
+              "description": "--vela-card-gap, default 12px"
+            },
+            "gap-sm": {
+              "type": "string",
+              "description": "--vela-card-gap-sm, default 8px"
+            },
+            "background": {
+              "type": "string",
+              "description": "--vela-card-background, default var(--vela-surface)"
+            },
+            "border": {
+              "type": "string",
+              "description": "--vela-card-border, default var(--vela-border)"
+            },
+            "inset-background": {
+              "type": "string",
+              "description": "--vela-card-inset-background, default `color-mix(in srgb, ${t.fg.bright} 2.5%, ${t.surface})`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card\"]"
+                },
+                "header": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card-header\"]"
+                },
+                "heading": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card-heading\"]"
+                },
+                "eyebrow": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card-eyebrow\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card-title\"]"
+                },
+                "trigger": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card-trigger\"]"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card-description\"]"
+                },
+                "action": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card-action\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card-content\"]"
+                },
+                "footer": {
+                  "type": "string",
+                  "description": "[data-slot~=\"card-footer\"]"
+                }
+              }
+            }
+          }
+        },
+        "checkbox": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-checkbox-radius, default 5px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"checkbox\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"checkbox-icon\"]"
+                }
+              }
+            }
+          }
+        },
+        "collapsible": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "trigger-height": {
+              "type": "string",
+              "description": "--vela-collapsible-trigger-height, default 36px"
+            },
+            "radius": {
+              "type": "string",
+              "description": "--vela-collapsible-radius, default var(--vela-radius-md)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"collapsible\"]"
+                },
+                "trigger": {
+                  "type": "string",
+                  "description": "[data-slot~=\"collapsible-trigger\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"collapsible-icon\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"collapsible-title\"]"
+                },
+                "count": {
+                  "type": "string",
+                  "description": "[data-slot~=\"collapsible-count\"]"
+                },
+                "chevron": {
+                  "type": "string",
+                  "description": "[data-slot~=\"collapsible-chevron\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"collapsible-content\"]"
+                }
+              }
+            }
+          }
+        },
+        "color-picker": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "swatch-ring": {
+              "type": "string",
+              "description": "--vela-color-picker-swatch-ring, default inset 0 0 0 1px rgba(0, 0, 0, 0.25)"
+            },
+            "circle-swatch-radius": {
+              "type": "string",
+              "description": "--vela-color-picker-circle-swatch-radius, default 2px"
+            },
+            "content-radius": {
+              "type": "string",
+              "description": "--vela-color-picker-content-radius, default var(--vela-radius-lg)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"color-picker\"]"
+                },
+                "trigger": {
+                  "type": "string",
+                  "description": "[data-slot~=\"color-picker-trigger\"]"
+                },
+                "swatch": {
+                  "type": "string",
+                  "description": "[data-slot~=\"color-picker-swatch\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"color-picker-content\"]"
+                }
+              }
+            }
+          }
+        },
+        "data-table": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "row-height": {
+              "type": "string",
+              "description": "--vela-data-table-row-height, default 28px"
+            },
+            "head-height": {
+              "type": "string",
+              "description": "--vela-data-table-head-height, default 28px"
+            },
+            "head-z": {
+              "type": "string",
+              "description": "--vela-data-table-head-z, default 1"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"data-table\"]"
+                },
+                "table": {
+                  "type": "string",
+                  "description": "[data-slot~=\"data-table-table\"]"
+                },
+                "head": {
+                  "type": "string",
+                  "description": "[data-slot~=\"data-table-head\"]"
+                },
+                "sort": {
+                  "type": "string",
+                  "description": "[data-slot~=\"data-table-sort\"]"
+                },
+                "row": {
+                  "type": "string",
+                  "description": "[data-slot~=\"data-table-row\"]"
+                },
+                "cell": {
+                  "type": "string",
+                  "description": "[data-slot~=\"data-table-cell\"]"
+                },
+                "actions": {
+                  "type": "string",
+                  "description": "[data-slot~=\"data-table-actions\"]"
+                },
+                "empty": {
+                  "type": "string",
+                  "description": "[data-slot~=\"data-table-empty\"]"
+                }
+              }
+            }
+          }
+        },
+        "date-picker": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-date-picker-radius, default var(--vela-radius-sm)"
+            },
+            "today-ring": {
+              "type": "string",
+              "description": "--vela-date-picker-today-ring, default `inset 0 0 0 1px ${t.border.strong}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker\"]"
+                },
+                "head": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-head\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-title\"]"
+                },
+                "switch": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-switch\"]"
+                },
+                "nav": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-nav\"]"
+                },
+                "week": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-week\"]"
+                },
+                "grid": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-grid\"]"
+                },
+                "cells": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-cells\"]"
+                },
+                "blank": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-blank\"]"
+                },
+                "day": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-day\"]"
+                },
+                "cell": {
+                  "type": "string",
+                  "description": "[data-slot~=\"date-picker-cell\"]"
+                }
+              }
+            }
+          }
+        },
+        "dialog": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-dialog-radius, default var(--vela-radius-lg)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "backdrop": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dialog-backdrop\"]"
+                },
+                "positioner": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dialog-positioner\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dialog-content\"]"
+                },
+                "header": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dialog-header\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dialog-title\"]"
+                },
+                "close": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dialog-close\"]"
+                },
+                "body": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dialog-body\"]"
+                },
+                "footer": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dialog-footer\"]"
+                }
+              }
+            }
+          }
+        },
+        "donut": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "swatch-radius": {
+              "type": "string",
+              "description": "--vela-donut-swatch-radius, default 2px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut\"]"
+                },
+                "ring": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-ring\"]"
+                },
+                "track": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-track\"]"
+                },
+                "segment": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-segment\"]"
+                },
+                "figure": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-figure\"]"
+                },
+                "caption": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-caption\"]"
+                },
+                "legend": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-legend\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-item\"]"
+                },
+                "swatch": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-swatch\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-label\"]"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "[data-slot~=\"donut-value\"]"
+                }
+              }
+            }
+          }
+        },
+        "drawer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-drawer-radius, default 14px 14px 0 0"
+            },
+            "edge-radius": {
+              "type": "string",
+              "description": "--vela-drawer-edge-radius, default 14px"
+            },
+            "side-width": {
+              "type": "string",
+              "description": "--vela-drawer-side-width, default min(75%, 360px)"
+            },
+            "grab-radius": {
+              "type": "string",
+              "description": "--vela-drawer-grab-radius, default 2px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "backdrop": {
+                  "type": "string",
+                  "description": "[data-slot~=\"drawer-backdrop\"]"
+                },
+                "positioner": {
+                  "type": "string",
+                  "description": "[data-slot~=\"drawer-positioner\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"drawer-content\"]"
+                },
+                "grab": {
+                  "type": "string",
+                  "description": "[data-slot~=\"drawer-grab\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"drawer-title\"]"
+                },
+                "body": {
+                  "type": "string",
+                  "description": "[data-slot~=\"drawer-body\"]"
+                }
+              }
+            }
+          }
+        },
+        "dropdown-menu": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-dropdown-menu-radius, default var(--vela-radius-md)"
+            },
+            "switch-radius": {
+              "type": "string",
+              "description": "--vela-dropdown-menu-switch-radius, default 9px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-content\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-item\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-icon\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-label\"]"
+                },
+                "hint": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-hint\"]"
+                },
+                "mark": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-mark\"]"
+                },
+                "badge": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-badge\"]"
+                },
+                "star": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-star\"]"
+                },
+                "switch": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-switch\"]"
+                },
+                "arrow": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-arrow\"]"
+                },
+                "separator": {
+                  "type": "string",
+                  "description": "[data-slot~=\"dropdown-menu-separator\"]"
+                }
+              }
+            }
+          }
+        },
+        "empty": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "icon-radius": {
+              "type": "string",
+              "description": "--vela-empty-icon-radius, default 9px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"empty\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"empty-icon\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"empty-title\"]"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "[data-slot~=\"empty-description\"]"
+                }
+              }
+            }
+          }
+        },
+        "field": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "grid": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-grid\"]"
+                },
+                "row": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-row\"]"
+                },
+                "span": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-span\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-label\"]"
+                },
+                "cell": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-cell\"]"
+                },
+                "bool": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-bool\"]"
+                },
+                "stacked": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-stacked\"]"
+                },
+                "stacked-head": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-stacked-head\"]"
+                },
+                "inline": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-inline\"]"
+                },
+                "inline-item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-inline-item\"]"
+                },
+                "toggle-label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-toggle-label\"]"
+                },
+                "section": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-section\"]"
+                },
+                "sep": {
+                  "type": "string",
+                  "description": "[data-slot~=\"field-sep\"]"
+                }
+              }
+            }
+          }
+        },
+        "figure": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"figure\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"figure-label\"]"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "[data-slot~=\"figure-value\"]"
+                },
+                "sub": {
+                  "type": "string",
+                  "description": "[data-slot~=\"figure-sub\"]"
+                }
+              }
+            }
+          }
+        },
+        "glyph-select": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-glyph-select-radius, default var(--vela-radius-md)"
+            },
+            "content-radius": {
+              "type": "string",
+              "description": "--vela-glyph-select-content-radius, default var(--vela-radius-md)"
+            },
+            "focus-ring": {
+              "type": "string",
+              "description": "--vela-glyph-select-focus-ring, default `0 0 0 3px ${t.focus.soft}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"glyph-select\"]"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "[data-slot~=\"glyph-select-value\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"glyph-select-icon\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"glyph-select-content\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"glyph-select-item\"]"
+                }
+              }
+            }
+          }
+        },
+        "hover-card": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-hover-card-radius, default var(--vela-radius-md)"
+            },
+            "width": {
+              "type": "string",
+              "description": "--vela-hover-card-width, default 240px"
+            },
+            "wide-width": {
+              "type": "string",
+              "description": "--vela-hover-card-wide-width, default 280px"
+            },
+            "icon-radius": {
+              "type": "string",
+              "description": "--vela-hover-card-icon-radius, default 5px"
+            },
+            "shadow": {
+              "type": "string",
+              "description": "--vela-hover-card-shadow, default t.shadow.toString()"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"hover-card\"]"
+                },
+                "heading": {
+                  "type": "string",
+                  "description": "[data-slot~=\"hover-card-heading\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"hover-card-icon\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"hover-card-title\"]"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "[data-slot~=\"hover-card-description\"]"
+                },
+                "body": {
+                  "type": "string",
+                  "description": "[data-slot~=\"hover-card-body\"]"
+                },
+                "hint": {
+                  "type": "string",
+                  "description": "[data-slot~=\"hover-card-hint\"]"
+                }
+              }
+            }
+          }
+        },
+        "input-group": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-input-group-radius, default var(--vela-radius-md)"
+            },
+            "height": {
+              "type": "string",
+              "description": "--vela-input-group-height, default 34px"
+            },
+            "height-sm": {
+              "type": "string",
+              "description": "--vela-input-group-height-sm, default 28px"
+            },
+            "focus-ring": {
+              "type": "string",
+              "description": "--vela-input-group-focus-ring, default `0 0 0 3px ${t.focus.soft}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"input-group\"]"
+                },
+                "control": {
+                  "type": "string",
+                  "description": "[data-slot~=\"input-group-control\"]"
+                },
+                "addon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"input-group-addon\"]"
+                },
+                "text": {
+                  "type": "string",
+                  "description": "[data-slot~=\"input-group-text\"]"
+                }
+              }
+            }
+          }
+        },
+        "input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-input-radius, default var(--vela-radius-md)"
+            },
+            "focus-ring": {
+              "type": "string",
+              "description": "--vela-input-focus-ring, default `0 0 0 3px ${t.focus.soft}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"input\"]"
+                },
+                "control": {
+                  "type": "string",
+                  "description": "[data-slot~=\"input-control\"]"
+                }
+              }
+            }
+          }
+        },
+        "item": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-item-radius, default var(--vela-radius-md)"
+            },
+            "gap": {
+              "type": "string",
+              "description": "--vela-item-gap, default 10px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"item\"]"
+                },
+                "media": {
+                  "type": "string",
+                  "description": "[data-slot~=\"item-media\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"item-content\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"item-title\"]"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "[data-slot~=\"item-description\"]"
+                },
+                "meta": {
+                  "type": "string",
+                  "description": "[data-slot~=\"item-meta\"]"
+                },
+                "actions": {
+                  "type": "string",
+                  "description": "[data-slot~=\"item-actions\"]"
+                },
+                "group": {
+                  "type": "string",
+                  "description": "[data-slot~=\"item-group\"]"
+                }
+              }
+            }
+          }
+        },
+        "kbd": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-kbd-radius, default 5px"
+            },
+            "shadow": {
+              "type": "string",
+              "description": "--vela-kbd-shadow, default `inset 0 -1px 0 ${t.border}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"kbd\"]"
+                }
+              }
+            }
+          }
+        },
+        "line-chart": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tip-radius": {
+              "type": "string",
+              "description": "--vela-line-chart-tip-radius, default 3px"
+            },
+            "tip-shadow": {
+              "type": "string",
+              "description": "--vela-line-chart-tip-shadow, default var(--vela-shadow)"
+            },
+            "tip-z": {
+              "type": "string",
+              "description": "--vela-line-chart-tip-z, default 2"
+            },
+            "tip-bg": {
+              "type": "string",
+              "description": "--vela-line-chart-tip-bg, default var(--vela-surface-elev)"
+            },
+            "stroke-width": {
+              "type": "string",
+              "description": "--vela-line-chart-stroke-width, default 2"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"line-chart\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"line-chart-label\"]"
+                },
+                "area": {
+                  "type": "string",
+                  "description": "[data-slot~=\"line-chart-area\"]"
+                },
+                "line": {
+                  "type": "string",
+                  "description": "[data-slot~=\"line-chart-line\"]"
+                },
+                "dot": {
+                  "type": "string",
+                  "description": "[data-slot~=\"line-chart-dot\"]"
+                },
+                "tip": {
+                  "type": "string",
+                  "description": "[data-slot~=\"line-chart-tip\"]"
+                }
+              }
+            }
+          }
+        },
+        "month-grid": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-month-grid-radius, default 8px"
+            },
+            "day-height": {
+              "type": "string",
+              "description": "--vela-month-grid-day-height, default 56px"
+            },
+            "gap": {
+              "type": "string",
+              "description": "--vela-month-grid-gap, default 4px"
+            },
+            "selected-ring": {
+              "type": "string",
+              "description": "--vela-month-grid-selected-ring, default `inset 0 0 0 1px ${t.selected.bg}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"month-grid\"]"
+                },
+                "weekday": {
+                  "type": "string",
+                  "description": "[data-slot~=\"month-grid-weekday\"]"
+                },
+                "day": {
+                  "type": "string",
+                  "description": "[data-slot~=\"month-grid-day\"]"
+                },
+                "date": {
+                  "type": "string",
+                  "description": "[data-slot~=\"month-grid-date\"]"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "[data-slot~=\"month-grid-value\"]"
+                },
+                "detail": {
+                  "type": "string",
+                  "description": "[data-slot~=\"month-grid-detail\"]"
+                },
+                "blank": {
+                  "type": "string",
+                  "description": "[data-slot~=\"month-grid-blank\"]"
+                }
+              }
+            }
+          }
+        },
+        "number-input": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-number-input-radius, default var(--vela-radius-md)"
+            },
+            "step-radius": {
+              "type": "string",
+              "description": "--vela-number-input-step-radius, default 3px"
+            },
+            "focus-ring": {
+              "type": "string",
+              "description": "--vela-number-input-focus-ring, default `0 0 0 3px ${t.focus.soft}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"number-input\"]"
+                },
+                "input": {
+                  "type": "string",
+                  "description": "[data-slot~=\"number-input-input\"]"
+                },
+                "steps": {
+                  "type": "string",
+                  "description": "[data-slot~=\"number-input-steps\"]"
+                },
+                "step": {
+                  "type": "string",
+                  "description": "[data-slot~=\"number-input-step\"]"
+                }
+              }
+            }
+          }
+        },
+        "popover": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"popover-content\"]"
+                }
+              }
+            }
+          }
+        },
+        "scatter-chart": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "tip-radius": {
+              "type": "string",
+              "description": "--vela-scatter-chart-tip-radius, default 3px"
+            },
+            "tip-shadow": {
+              "type": "string",
+              "description": "--vela-scatter-chart-tip-shadow, default var(--vela-shadow)"
+            },
+            "tip-z": {
+              "type": "string",
+              "description": "--vela-scatter-chart-tip-z, default 2"
+            },
+            "tip-bg": {
+              "type": "string",
+              "description": "--vela-scatter-chart-tip-bg, default var(--vela-surface-elev)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"scatter-chart\"]"
+                },
+                "grid": {
+                  "type": "string",
+                  "description": "[data-slot~=\"scatter-chart-grid\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"scatter-chart-label\"]"
+                },
+                "point": {
+                  "type": "string",
+                  "description": "[data-slot~=\"scatter-chart-point\"]"
+                },
+                "trend": {
+                  "type": "string",
+                  "description": "[data-slot~=\"scatter-chart-trend\"]"
+                },
+                "focus": {
+                  "type": "string",
+                  "description": "[data-slot~=\"scatter-chart-focus\"]"
+                },
+                "tip": {
+                  "type": "string",
+                  "description": "[data-slot~=\"scatter-chart-tip\"]"
+                }
+              }
+            }
+          }
+        },
+        "select": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-select-radius, default var(--vela-radius-md)"
+            },
+            "content-radius": {
+              "type": "string",
+              "description": "--vela-select-content-radius, default var(--vela-radius-md)"
+            },
+            "thumb-radius": {
+              "type": "string",
+              "description": "--vela-select-thumb-radius, default 2px"
+            },
+            "focus-ring": {
+              "type": "string",
+              "description": "--vela-select-focus-ring, default `0 0 0 3px ${t.focus.soft}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select\"]"
+                },
+                "trigger": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-trigger\"]"
+                },
+                "value": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-value\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-icon\"]"
+                },
+                "sizer": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-sizer\"]"
+                },
+                "native": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-native\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-content\"]"
+                },
+                "viewport": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-viewport\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-item\"]"
+                },
+                "rail": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-rail\"]"
+                },
+                "thumb": {
+                  "type": "string",
+                  "description": "[data-slot~=\"select-thumb\"]"
+                }
+              }
+            }
+          }
+        },
+        "slider": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "track-height": {
+              "type": "string",
+              "description": "--vela-slider-track-height, default 4px"
+            },
+            "thumb-size": {
+              "type": "string",
+              "description": "--vela-slider-thumb-size, default 14px"
+            },
+            "radius": {
+              "type": "string",
+              "description": "--vela-slider-radius, default 999px"
+            },
+            "focus-ring": {
+              "type": "string",
+              "description": "--vela-slider-focus-ring, default `0 0 0 3px ${t.focus.soft}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"slider\"]"
+                },
+                "control": {
+                  "type": "string",
+                  "description": "[data-slot~=\"slider-control\"]"
+                },
+                "track": {
+                  "type": "string",
+                  "description": "[data-slot~=\"slider-track\"]"
+                },
+                "range": {
+                  "type": "string",
+                  "description": "[data-slot~=\"slider-range\"]"
+                },
+                "thumb": {
+                  "type": "string",
+                  "description": "[data-slot~=\"slider-thumb\"]"
+                }
+              }
+            }
+          }
+        },
+        "sort-button": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-sort-button-radius, default var(--vela-radius-sm)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"sort-button\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"sort-button-icon\"]"
+                },
+                "state": {
+                  "type": "string",
+                  "description": "[data-slot~=\"sort-button-state\"]"
+                }
+              }
+            }
+          }
+        },
+        "sparkline": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "stroke-width": {
+              "type": "string",
+              "description": "--vela-sparkline-stroke-width, default 1.25"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"sparkline\"]"
+                },
+                "area": {
+                  "type": "string",
+                  "description": "[data-slot~=\"sparkline-area\"]"
+                },
+                "baseline": {
+                  "type": "string",
+                  "description": "[data-slot~=\"sparkline-baseline\"]"
+                },
+                "line": {
+                  "type": "string",
+                  "description": "[data-slot~=\"sparkline-line\"]"
+                }
+              }
+            }
+          }
+        },
+        "switch": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "string",
+              "description": "--vela-switch-width, default 32px"
+            },
+            "height": {
+              "type": "string",
+              "description": "--vela-switch-height, default 18px"
+            },
+            "thumb-size": {
+              "type": "string",
+              "description": "--vela-switch-thumb-size, default 14px"
+            },
+            "width-sm": {
+              "type": "string",
+              "description": "--vela-switch-width-sm, default 24px"
+            },
+            "height-sm": {
+              "type": "string",
+              "description": "--vela-switch-height-sm, default 14px"
+            },
+            "thumb-size-sm": {
+              "type": "string",
+              "description": "--vela-switch-thumb-size-sm, default 10px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"switch\"]"
+                },
+                "control": {
+                  "type": "string",
+                  "description": "[data-slot~=\"switch-control\"]"
+                },
+                "thumb": {
+                  "type": "string",
+                  "description": "[data-slot~=\"switch-thumb\"]"
+                }
+              }
+            }
+          }
+        },
+        "tabs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "track-radius": {
+              "type": "string",
+              "description": "--vela-tabs-track-radius, default 8px"
+            },
+            "trigger-radius": {
+              "type": "string",
+              "description": "--vela-tabs-trigger-radius, default var(--vela-radius-md)"
+            },
+            "filled-radius": {
+              "type": "string",
+              "description": "--vela-tabs-filled-radius, default 5px"
+            },
+            "soft-radius": {
+              "type": "string",
+              "description": "--vela-tabs-soft-radius, default 8px"
+            },
+            "count-radius": {
+              "type": "string",
+              "description": "--vela-tabs-count-radius, default 8px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "list": {
+                  "type": "string",
+                  "description": "[data-slot~=\"tabs-list\"]"
+                },
+                "trigger": {
+                  "type": "string",
+                  "description": "[data-slot~=\"tabs-trigger\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"tabs-icon\"]"
+                },
+                "count": {
+                  "type": "string",
+                  "description": "[data-slot~=\"tabs-count\"]"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"tabs-label\"]"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "[data-slot~=\"tabs-description\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"tabs-content\"]"
+                }
+              }
+            }
+          }
+        },
+        "text-area": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-text-area-radius, default var(--vela-radius-md)"
+            },
+            "focus-ring": {
+              "type": "string",
+              "description": "--vela-text-area-focus-ring, default `0 0 0 3px ${t.focus.soft}`"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"text-area\"]"
+                },
+                "input": {
+                  "type": "string",
+                  "description": "[data-slot~=\"text-area-input\"]"
+                }
+              }
+            }
+          }
+        },
+        "toast": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "width": {
+              "type": "string",
+              "description": "--vela-toast-width, default 356px"
+            },
+            "radius": {
+              "type": "string",
+              "description": "--vela-toast-radius, default var(--vela-radius-lg)"
+            },
+            "background": {
+              "type": "string",
+              "description": "--vela-toast-background, default var(--vela-surface-elev)"
+            },
+            "border": {
+              "type": "string",
+              "description": "--vela-toast-border, default var(--vela-border)"
+            },
+            "foreground": {
+              "type": "string",
+              "description": "--vela-toast-foreground, default var(--vela-fg-bright)"
+            },
+            "description-color": {
+              "type": "string",
+              "description": "--vela-toast-description-color, default var(--vela-fg-muted)"
+            },
+            "shadow": {
+              "type": "string",
+              "description": "--vela-toast-shadow, default var(--vela-shadow)"
+            },
+            "success": {
+              "type": "string",
+              "description": "--vela-toast-success, default var(--vela-profit)"
+            },
+            "info": {
+              "type": "string",
+              "description": "--vela-toast-info, default var(--vela-accent)"
+            },
+            "warning": {
+              "type": "string",
+              "description": "--vela-toast-warning, default var(--vela-highlight)"
+            },
+            "error": {
+              "type": "string",
+              "description": "--vela-toast-error, default var(--vela-danger)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast\"]"
+                },
+                "list": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast-list\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast-item\"]"
+                },
+                "close": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast-close\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast-icon\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast-content\"]"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast-title\"]"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast-description\"]"
+                },
+                "cancel": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast-cancel\"]"
+                },
+                "action": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toast-action\"]"
+                }
+              }
+            }
+          }
+        },
+        "toggle-group": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-toggle-group-radius, default 8px"
+            },
+            "radius-sm": {
+              "type": "string",
+              "description": "--vela-toggle-group-radius-sm, default 7px"
+            },
+            "item-radius": {
+              "type": "string",
+              "description": "--vela-toggle-group-item-radius, default var(--vela-radius-md)"
+            },
+            "item-radius-sm": {
+              "type": "string",
+              "description": "--vela-toggle-group-item-radius-sm, default 5px"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toggle-group\"]"
+                },
+                "item": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toggle-group-item\"]"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "[data-slot~=\"toggle-group-icon\"]"
+                }
+              }
+            }
+          }
+        },
+        "tooltip": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-tooltip-radius, default var(--vela-radius-md)"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "positioner": {
+                  "type": "string",
+                  "description": "[data-slot~=\"tooltip-positioner\"]"
+                },
+                "content": {
+                  "type": "string",
+                  "description": "[data-slot~=\"tooltip-content\"]"
+                }
+              }
+            }
+          }
+        },
+        "treemap": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": {
+              "type": "string",
+              "description": "--vela-treemap-radius, default var(--vela-radius-sm)"
+            },
+            "up": {
+              "type": "string",
+              "description": "--vela-treemap-up, default var(--vela-up)"
+            },
+            "down": {
+              "type": "string",
+              "description": "--vela-treemap-down, default var(--vela-down)"
+            },
+            "tile-bg": {
+              "type": "string",
+              "description": "--vela-treemap-tile-bg, default `color-mix(in srgb, ${t.fg.bright} 2.5%, ${t.surface})`"
+            },
+            "tint-min": {
+              "type": "string",
+              "description": "--vela-treemap-tint-min, default 3%"
+            },
+            "tint-max": {
+              "type": "string",
+              "description": "--vela-treemap-tint-max, default 25%"
+            },
+            "hover-z": {
+              "type": "string",
+              "description": "--vela-treemap-hover-z, default 1"
+            },
+            "tip-radius": {
+              "type": "string",
+              "description": "--vela-treemap-tip-radius, default var(--vela-radius-md)"
+            },
+            "tip-bg": {
+              "type": "string",
+              "description": "--vela-treemap-tip-bg, default var(--vela-surface-elev)"
+            },
+            "tip-shadow": {
+              "type": "string",
+              "description": "--vela-treemap-tip-shadow, default var(--vela-shadow)"
+            },
+            "tip-z": {
+              "type": "string",
+              "description": "--vela-treemap-tip-z, default 2"
+            },
+            "css": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "CSS by part, applied after every layer of the kit. From a file, it applies only when the host passes { allowCss: true }.",
+              "properties": {
+                "root": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap\"]"
+                },
+                "crumbs": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-crumbs\"]"
+                },
+                "crumb": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-crumb\"]"
+                },
+                "map": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-map\"]"
+                },
+                "group": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-group\"]"
+                },
+                "group-name": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-group-name\"]"
+                },
+                "group-value": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-group-value\"]"
+                },
+                "tile": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-tile\"]"
+                },
+                "tile-label": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-tile-label\"]"
+                },
+                "tile-value": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-tile-value\"]"
+                },
+                "legend": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-legend\"]"
+                },
+                "legend-bar": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-legend-bar\"]"
+                },
+                "tip": {
+                  "type": "string",
+                  "description": "[data-slot~=\"treemap-tip\"]"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "chart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "background",
+        "textColor",
+        "gridColor",
+        "borderColor",
+        "upColor",
+        "downColor",
+        "fontFamily"
+      ],
+      "properties": {
+        "background": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "textColor": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "gridColor": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "borderColor": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "upColor": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "downColor": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{3,8}|rgba?\\(.*\\)|var\\(.*\\))$"
+        },
+        "fontFamily": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
